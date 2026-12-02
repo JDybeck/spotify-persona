@@ -1018,6 +1018,209 @@
     ])));
   }
 
+  // Wrapped: a story of slides for one year, one at a time like Spotify's. Remembered across re-renders.
+  const wrappedState = { year: null, by: "plays", fullYear: false, slide: 0 };
+  const WRAPPED_THEMES = ["salmon", "lilac", "lime", "sky", "gold"];
+  const shortDate = iso => { const [, m, d] = iso.split("-").map(Number); return `${d} ${MONTHS[m - 1].slice(0, 3)}`; };
+
+  /** "87 plays" or "1 024 min", whichever the recap is ranked by. */
+  function measure(item, by) {
+    return by === "minutes" ? `${fmt(item.minutes)} min` : `${fmt(item.plays)} ${item.plays === 1 ? "play" : "plays"}`;
+  }
+
+  /** A cover for a song, sized for a slide, or "" when covers are off. */
+  function slideCover(item, size) {
+    const t = thumb(item);
+    if (t) t.classList.add(size);
+    return t;
+  }
+
+  function rankList(items, line) {
+    return el("ol", { class: "w-list" }, items.map((x, i) => el("li", { style: `--i:${i}` }, [el("span", { class: "w-no", text: String(i + 1) }), ...line(x)])));
+  }
+
+  function wrappedSlides(w) {
+    const { by } = w;
+    const [top] = w.topArtists, [song] = w.topTracks;
+    const period = w.fullYear ? `${w.year}` : `1 Jan – 15 Nov ${w.year}`;
+    const slides = [];
+
+    slides.push(["intro", [
+      el("div", { class: "w-kicker", text: period }),
+      el("h3", { class: "w-huge", text: `${w.year} Wrapped` }),
+      el("p", { class: "w-lead" }, ["You listened for ", el("b", { text: `${fmt(w.minutes)} minutes` }), "."]),
+      el("div", { class: "w-stats" }, [
+        ["Plays", fmt(w.plays)], ["Songs", fmt(w.tracks)], ["Artists", fmt(w.artists)], ["Days", fmt(w.days)]
+      ].map(([k, v]) => el("div", {}, [el("small", { text: k }), el("b", { text: v })])))
+    ]]);
+
+    if (w.genres.length) {
+      slides.push(["genres", [
+        el("h3", { class: "w-title", text: "Your top genres" }),
+        rankList(w.genres, g => [el("b", { class: "w-big", text: g.label }), el("small", { text: pct(g.share) })]),
+        w.genreCoverage < 0.25 ? el("p", { class: "w-note", text: `Only ${pct(w.genreCoverage)} of your listening could be tagged with a genre.` }) : ""
+      ]]);
+    }
+
+    slides.push(["artist", [
+      el("h3", { class: "w-title", text: "Your top artist" }),
+      el("p", { class: "w-lead" }, by === "minutes"
+        ? ["You spent ", el("b", { text: `${fmt(top.minutes)} minutes` }), " with them."]
+        : ["You played them ", el("b", { text: `${fmt(top.plays)} times` }), `, ${fmt(top.minutes)} minutes in all.`]),
+      el("div", { class: "w-card" }, [
+        el("div", { class: "w-card-side", text: `${w.year} Wrapped · No. 1 artist` }),
+        el("div", { class: "w-card-body" }, [
+          el("div", { class: "w-card-name", text: top.name }),
+          el("div", { class: "w-card-grid" }, [
+            ["First play", shortDate(top.firstPlay)], ["Songs played", fmt(top.songs)],
+            ["Days you listened", fmt(top.days)], [by === "minutes" ? "Minutes" : "Plays", by === "minutes" ? fmt(top.minutes) : fmt(top.plays)]
+          ].map(([k, v]) => el("div", {}, [el("small", { text: k }), el("b", { text: v })]))),
+          el("div", { class: "w-card-song" }, [
+            slideCover(top.topSong, "w-cover-s"),
+            el("div", {}, [el("small", { text: "Top song" }), el("b", { text: top.topSong.track })])
+          ])
+        ])
+      ])
+    ]]);
+
+    slides.push(["artists", [
+      el("h3", { class: "w-title", text: "Your top artists" }),
+      rankList(w.topArtists, a => [
+        el("div", { class: "with-thumb" }, [slideCover(a.topSong, "w-cover-xs"), el("b", { class: "w-big", text: a.name })]),
+        el("small", { text: measure(a, by) })
+      ])
+    ]]);
+
+    slides.push(["song", [
+      el("h3", { class: "w-title", text: "Your top song" }),
+      slideCover(song, "w-cover-l"),
+      el("div", { class: "w-huge w-song", text: song.track }),
+      el("p", { class: "w-lead" }, [song.artist, " · ", el("b", { text: measure(song, by) })])
+    ]]);
+
+    slides.push(["songs", [
+      el("h3", { class: "w-title", text: "Your top songs" }),
+      rankList(w.topTracks.slice(0, 5), t => [
+        el("div", { class: "with-thumb" }, [slideCover(t, "w-cover-xs"), el("div", { class: "with-thumb-text" }, [el("b", { text: t.track }), el("span", { text: t.artist })])]),
+        el("small", { text: measure(t, by) })
+      ])
+    ]]);
+
+    if (w.topAlbums.length) {
+      slides.push(["albums", [
+        el("h3", { class: "w-title", text: "Your top albums" }),
+        coversOn ? el("div", { class: "w-collage", "aria-hidden": "true" }, w.topAlbums.map(a => slideCover({ albumId: a.id }, "w-cover-m"))) : "",
+        rankList(w.topAlbums, a => [
+          el("div", { class: "with-thumb-text" }, [el("b", { text: a.album }), el("span", { text: a.artist })]),
+          el("small", { text: by === "minutes" ? measure(a, by) : `${fmt(a.minutes)} min` })
+        ])
+      ]]);
+    }
+
+    // The summary card, like the one Spotify lets you share.
+    const col = (title, items, name) => el("div", {}, [
+      el("small", { text: title }),
+      el("ol", {}, items.slice(0, 5).map(x => el("li", { text: name(x) })))
+    ]);
+    slides.push(["summary", [
+      slideCover(top.topSong, "w-cover-l"),
+      el("div", { class: "w-sum-grid" }, [
+        col("Top artists", w.topArtists, a => a.name),
+        col("Top songs", w.topTracks, t => t.track),
+        el("div", {}, [el("small", { text: "Minutes listened" }), el("b", { class: "w-big", text: fmt(w.minutes) })]),
+        el("div", {}, [el("small", { text: "Top genre" }), el("b", { class: "w-big", text: w.genres[0] ? w.genres[0].label : "–" })])
+      ]),
+      el("div", { class: "w-kicker", text: `${period} · ranked by ${by}` })
+    ]]);
+
+    return slides;
+  }
+
+  function wrappedStory(w) {
+    const slides = wrappedSlides(w);
+    wrappedState.slide = Math.min(wrappedState.slide, slides.length - 1);
+    const frames = slides.map(([kind, kids], i) => el("div", {
+      class: `w-slide w-${kind} theme-${WRAPPED_THEMES[i % WRAPPED_THEMES.length]}`,
+      role: "group", "aria-roledescription": "slide", "aria-label": `${i + 1} of ${slides.length}`
+    }, kids));
+    const bars = el("div", { class: "w-bars", "aria-hidden": "true" }, slides.map(() => el("i")));
+    const prev = el("button", { type: "button", class: "again", text: "Back" });
+    const next = el("button", { type: "button", class: "again", text: "Next" });
+    const count = el("span", { class: "w-count", "aria-live": "polite" });
+    const story = el("div", { class: "story", tabindex: "0", "aria-label": `${w.year} Wrapped, use the arrow keys to move between slides` }, [bars, ...frames]);
+
+    const go = i => {
+      const n = Math.max(0, Math.min(slides.length - 1, i));
+      wrappedState.slide = n;
+      frames.forEach((f, j) => { f.hidden = j !== n; });
+      [...bars.children].forEach((b, j) => b.classList.toggle("done", j <= n));
+      prev.disabled = n === 0;
+      next.textContent = n === slides.length - 1 ? "Start over" : "Next";
+      count.textContent = `${n + 1} / ${slides.length}`;
+    };
+    const forward = () => go(wrappedState.slide === slides.length - 1 ? 0 : wrappedState.slide + 1);
+    prev.onclick = () => go(wrappedState.slide - 1);
+    next.onclick = forward;
+    // Tap the left third to go back and anywhere else to go on, or swipe, like a story.
+    let downX = null;
+    story.onpointerdown = e => { downX = e.clientX; };
+    story.onpointerup = e => {
+      if (downX === null) return;
+      const dx = e.clientX - downX, rect = story.getBoundingClientRect();
+      downX = null;
+      if (Math.abs(dx) > 40) go(wrappedState.slide + (dx < 0 ? 1 : -1));
+      else if (e.clientX - rect.left < rect.width / 3) go(wrappedState.slide - 1);
+      else forward();
+    };
+    story.onkeydown = e => {
+      if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); forward(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); go(wrappedState.slide - 1); }
+    };
+    go(wrappedState.slide);
+    return [story, el("div", { class: "w-nav" }, [prev, count, next])];
+  }
+
+  function wrappedTop(w) {
+    for (const old of document.querySelectorAll("#wrappedTopSection > .copy-pl")) old.remove();
+    $("wrappedTopSection").hidden = !w;
+    if (!w) return;
+    $("wrappedTopEyebrow").textContent = `${w.year} Wrapped · ranked by ${w.by}`;
+    $("wrappedTopTitle").textContent = `Your top ${w.topTracks.length}`;
+    fill("wrappedTop", w.topTracks.map(t => el("li", {}, [
+      el("div", { class: "song" }, withThumb(t, [el("b", { text: t.track }), el("span", { text: t.artist })])),
+      el("span", { class: "plays", text: measure(t, w.by) })
+    ])));
+    const copy = copyButton(() => w.topTracks, `Copy top ${w.topTracks.length} as playlist`);
+    if (copy) $("wrappedTopTitle").after(copy);
+  }
+
+  function wrappedSection(timeline) {
+    const api = SpotifyPersona.wrapped;
+    const years = api.years(timeline);
+    $("wrappedSection").hidden = years.length === 0;
+    if (years.length === 0) { wrappedTop(null); return; }
+    if (!years.includes(wrappedState.year)) wrappedState.year = years[0];
+
+    const update = () => {
+      for (const b of $("wrappedYears").children) b.setAttribute("aria-selected", String(Number(b.dataset.year) === wrappedState.year));
+      for (const b of $("wrappedBy").children) b.setAttribute("aria-pressed", String(b.dataset.by === wrappedState.by));
+      for (const b of $("wrappedPeriod").children) b.setAttribute("aria-pressed", String((b.dataset.full === "1") === wrappedState.fullYear));
+      const w = api.wrap(timeline, wrappedState);
+      wrappedTop(w);
+      fill("wrappedStory", w ? wrappedStory(w) : [el("p", { class: "lede", text: `Nothing was played between 1 January and 15 November ${wrappedState.year}. Try the whole year.` })]);
+    };
+    const pick = changes => { Object.assign(wrappedState, changes, { slide: 0 }); update(); };
+
+    fill("wrappedYears", years.map(y => {
+      const b = el("button", { type: "button", role: "tab", "data-year": String(y), text: String(y) });
+      b.addEventListener("click", () => pick({ year: y }));
+      return b;
+    }));
+    for (const b of $("wrappedBy").children) b.onclick = () => pick({ by: b.dataset.by });
+    for (const b of $("wrappedPeriod").children) b.onclick = () => pick({ fullYear: b.dataset.full === "1" });
+    update();
+  }
+
   // Set on every render, so detail views opened later call the current handler.
   let onHideArtist = () => {};
 
@@ -1031,6 +1234,7 @@
     hero(stats, persona);
     coverWall(timeline, profile, onToggleCovers);
     traits(persona);
+    wrappedSection(timeline);
     lineup(stats, timeline);
     genres(persona);
     setlist(stats, persona);

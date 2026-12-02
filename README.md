@@ -1,8 +1,9 @@
 # Spotify Persona
 
-Drop in your Spotify data export and get a gig-poster breakdown of what your listening history says about you, in six tabs:
+Drop in your Spotify data export and get a gig-poster breakdown of what your listening history says about you, in seven tabs:
 
 - **You:** your archetype, character stats, song vibes and a few embarrassing receipts.
+- **Wrapped:** a Spotify Wrapped style reveal for any year, one story slide at a time: total minutes, top genres, a card for your top artist (first play, songs played, days you listened, top song), top artists, top song, top songs, top albums and a summary card, plus your top 20 songs. Like Spotify it ranks by plays (streams of 30 seconds or more) from 1 January to 15 November, and you can switch to ranking by minutes or counting the whole year.
 - **Music:** your festival lineup, genre mix, setlist, skips, search, comebacks and the colors of your album covers.
 - **Time:** eras, the rise and fall of your top artists, Explore, on this day, listening clocks and summer vs winter (plus Christmas creep).
 - **Habits:** your longest session and daily streak, who picks the music (you or the algorithm) and your device history.
@@ -64,6 +65,7 @@ Any static file server works, for example `python -m http.server`.
 | `src/search.js` | Accent-insensitive search over artists, songs and albums, plus their detail views |
 | `src/moments.js` | On this day, birthday songs, discoveries and yearly artist ranks |
 | `src/explore.js` | Queries the per-hour timeline for any date range and genre |
+| `src/wrapped.js` | The Wrapped recap of one year, ranked by plays or minutes, up to mid November or the whole year |
 | `src/vibes.js` | Song vibes (comfort, after dark, on repeat, phase, skip bait) from listening patterns, and energy from genre |
 | `src/persona.js` | Archetype, traits, genre mix, eras and receipts derived from the stats |
 | `src/unzip.js` | Small zip reader that inflates with the browser's native `DecompressionStream` |

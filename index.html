@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Archivo:wght@400;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Color+Emoji&display=swap">
   <!-- Bump ?v= on every release so browsers never mix a new page with cached old scripts. -->
-  <link rel="stylesheet" href="css/style.css?v=20261119c">
+  <link rel="stylesheet" href="css/style.css?v=20261202a">
 </head>
 <body>
 <main class="wrap" id="upload">
@@ -65,6 +65,7 @@
   <div class="year-range" id="yearRange">
     <nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
       <button type="button" role="tab" data-tab="you">You</button>
+      <button type="button" role="tab" data-tab="wrapped">Wrapped</button>
       <button type="button" role="tab" data-tab="music">Music</button>
       <button type="button" role="tab" data-tab="time">Time</button>
       <button type="button" role="tab" data-tab="habits">Habits</button>
@@ -78,6 +79,30 @@
     </div>
     <div class="hidden-list" id="hiddenArtists" hidden></div>
   </div>
+
+  <section data-tab="wrapped" id="wrappedSection">
+    <div class="eyebrow">Wrapped, any year</div>
+    <h2>Your year, revealed</h2>
+    <p class="lede">Like Spotify's Wrapped: songs, artists and albums ranked by plays (streams of 30 seconds or more), from 1 January to 15 November. Switch to minutes or the whole year if you prefer.</p>
+    <div class="year-chips" id="wrappedYears" role="tablist" aria-label="Wrapped year"></div>
+    <div class="wrapped-options">
+      <div class="seg" id="wrappedBy" role="group" aria-label="Rank by">
+        <button type="button" data-by="plays">Plays</button>
+        <button type="button" data-by="minutes">Minutes</button>
+      </div>
+      <div class="seg" id="wrappedPeriod" role="group" aria-label="Period">
+        <button type="button" data-full="0">1 Jan – 15 Nov</button>
+        <button type="button" data-full="1">Whole year</button>
+      </div>
+    </div>
+    <div class="story-wrap" id="wrappedStory"></div>
+  </section>
+
+  <section data-tab="wrapped" id="wrappedTopSection">
+    <div class="eyebrow" id="wrappedTopEyebrow">Top songs</div>
+    <h2 id="wrappedTopTitle">Your top 20</h2>
+    <ol class="setlist" id="wrappedTop"></ol>
+  </section>
 
   <section data-tab="you" class="hero">
     <div class="eyebrow" id="greeting">Your Spotify personality</div>
@@ -356,19 +381,20 @@
   <button type="button" class="again" id="copyFallbackClose">Close</button>
 </div>
 
-<script src="src/locale.js?v=20261119c"></script>
-<script src="src/genres.js?v=20261119c"></script>
-<script src="src/analyze.js?v=20261119c"></script>
-<script src="src/explore.js?v=20261119c"></script>
-<script src="src/moments.js?v=20261119c"></script>
-<script src="src/search.js?v=20261119c"></script>
-<script src="src/covers.js?v=20261119c"></script>
-<script src="src/playlist.js?v=20261119c"></script>
-<script src="src/habits.js?v=20261119c"></script>
-<script src="src/vibes.js?v=20261119c"></script>
-<script src="src/persona.js?v=20261119c"></script>
-<script src="src/tattoos.js?v=20261119c"></script>
-<script src="src/render.js?v=20261119c"></script>
-<script src="src/app.js?v=20261119c"></script>
+<script src="src/locale.js?v=20261202a"></script>
+<script src="src/genres.js?v=20261202a"></script>
+<script src="src/analyze.js?v=20261202a"></script>
+<script src="src/explore.js?v=20261202a"></script>
+<script src="src/wrapped.js?v=20261202a"></script>
+<script src="src/moments.js?v=20261202a"></script>
+<script src="src/search.js?v=20261202a"></script>
+<script src="src/covers.js?v=20261202a"></script>
+<script src="src/playlist.js?v=20261202a"></script>
+<script src="src/habits.js?v=20261202a"></script>
+<script src="src/vibes.js?v=20261202a"></script>
+<script src="src/persona.js?v=20261202a"></script>
+<script src="src/tattoos.js?v=20261202a"></script>
+<script src="src/render.js?v=20261202a"></script>
+<script src="src/app.js?v=20261202a"></script>
 </body>
 </html>
