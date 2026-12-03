@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Archivo:wght@400;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Color+Emoji&display=swap">
   <!-- Bump ?v= on every release so browsers never mix a new page with cached old scripts. -->
-  <link rel="stylesheet" href="css/style.css?v=20261203c">
+  <link rel="stylesheet" href="css/style.css?v=20261203d">
 </head>
 <body>
 <main class="wrap" id="upload">
@@ -122,7 +122,7 @@
     <div class="traits" id="traits"></div>
   </section>
 
-  <section data-tab="music">
+  <section data-tab="music" class="wide">
     <div class="eyebrow">All-time lineup, sized by hours played</div>
     <h2>Your festival</h2>
     <div class="poster" id="poster"></div>
@@ -143,7 +143,7 @@
     <div class="pl-slot" id="setlistCopy"></div>
   </section>
 
-  <section data-tab="music" id="shelfSection">
+  <section data-tab="music" id="shelfSection" class="wide">
     <div class="eyebrow">Worth owning on vinyl or CD</div>
     <h2>The record shelf</h2>
     <p class="lede" id="shelfNote"></p>
@@ -201,7 +201,7 @@
     <div class="eras" id="eras"></div>
   </section>
 
-  <section data-tab="time" id="discovery">
+  <section data-tab="time" id="discovery" class="wide">
     <div class="eyebrow">Rise and fall</div>
     <h2>Who ruled each year</h2>
     <p class="lede">Yearly rank of every artist that made a yearly top 3. Hover or tap a name to follow one line.</p>
@@ -212,7 +212,7 @@
     <ol class="moments" id="discoveries"></ol>
   </section>
 
-  <section data-tab="time" id="explore">
+  <section data-tab="time" id="explore" class="wide">
     <div class="eyebrow">Explore</div>
     <h2>Dig into any period</h2>
     <div class="year-chips" id="rangeChips" role="tablist" aria-label="Time range"></div>
@@ -244,7 +244,7 @@
     <ol class="moments" id="otdList"></ol>
   </section>
 
-  <section data-tab="life" id="life">
+  <section data-tab="life" id="life" class="wide">
     <div class="eyebrow">Soundtrack of your life</div>
     <h2>The times of your life</h2>
     <form class="born" id="bornForm">
@@ -383,7 +383,7 @@
     </div>
   </section>
 
-  <section data-tab="ink" id="inkIdeasSection">
+  <section data-tab="ink" id="inkIdeasSection" class="wide">
     <div class="eyebrow">Flash sheet, built from your numbers</div>
     <h2 id="inkCount">Fifteen ideas</h2>
     <p class="lede">Each one starts from something real in your history. Take them to an artist as a starting point, not a stencil. Lyrics are left for you to pick, since only you know the line.</p>
@@ -403,21 +403,22 @@
   <button type="button" class="again" id="copyFallbackClose">Close</button>
 </div>
 
-<script src="src/locale.js?v=20261203c"></script>
-<script src="src/genres.js?v=20261203c"></script>
-<script src="src/analyze.js?v=20261203c"></script>
-<script src="src/explore.js?v=20261203c"></script>
-<script src="src/wrapped.js?v=20261203c"></script>
-<script src="src/moments.js?v=20261203c"></script>
-<script src="src/search.js?v=20261203c"></script>
-<script src="src/covers.js?v=20261203c"></script>
-<script src="src/playlist.js?v=20261203c"></script>
-<script src="src/habits.js?v=20261203c"></script>
-<script src="src/shelf.js?v=20261203c"></script>
-<script src="src/vibes.js?v=20261203c"></script>
-<script src="src/persona.js?v=20261203c"></script>
-<script src="src/tattoos.js?v=20261203c"></script>
-<script src="src/render.js?v=20261203c"></script>
-<script src="src/app.js?v=20261203c"></script>
+<script src="src/locale.js?v=20261203d"></script>
+<script src="src/genres.js?v=20261203d"></script>
+<script src="src/analyze.js?v=20261203d"></script>
+<script src="src/explore.js?v=20261203d"></script>
+<script src="src/wrapped.js?v=20261203d"></script>
+<script src="src/moments.js?v=20261203d"></script>
+<script src="src/search.js?v=20261203d"></script>
+<script src="src/covers.js?v=20261203d"></script>
+<script src="src/playlist.js?v=20261203d"></script>
+<script src="src/habits.js?v=20261203d"></script>
+<script src="src/shelf.js?v=20261203d"></script>
+<script src="src/vibes.js?v=20261203d"></script>
+<script src="src/persona.js?v=20261203d"></script>
+<script src="src/tattoos.js?v=20261203d"></script>
+<script src="src/render.js?v=20261203d"></script>
+<script src="src/masonry.js?v=20261203d"></script>
+<script src="src/app.js?v=20261203d"></script>
 </body>
 </html>
