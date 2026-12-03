@@ -86,28 +86,72 @@
     fill("setlistCopy", [copyButton(() => stats.topTracks, `Copy top ${stats.topTracks.length} as playlist`)]);
   }
 
-  /** One album on the record shelf: cover, title, how much of it you love, and a Discogs search to find a copy. */
-  function shelfCard(a) {
+  // Set on every render: saves a shelf mark ("owned", "skip" or null to undo) for an album key.
+  let onShelfMark = () => {};
+
+  /**
+   * One album on the record shelf: cover, title, how much of it you love, a Discogs search to find a copy,
+   * and buttons to mark it. Marked albums get a single Undo button instead.
+   */
+  function shelfCard(a, marked, redraw) {
     const years = a.firstYear === a.lastYear ? `${a.firstYear}` : `${a.firstYear}–${a.lastYear}`;
     const query = encodeURIComponent(`${a.artist} ${a.album}`);
+    const button = (text, mark, label) => {
+      const b = el("button", { type: "button", "data-mark": mark || "undo", "aria-label": `${label}: ${a.album}`, text });
+      b.addEventListener("click", () => {
+        onShelfMark(a.key, mark);
+        redraw(b);
+      });
+      return b;
+    };
+    const actions = marked
+      ? [button("Undo", null, "Put back on the shelf")]
+      : [button("Already own", "owned", "Already own"), button("Not interested", "skip", "Not interested")];
     return el("li", {}, [
       thumb(a),
       el("b", { text: a.album }),
       el("span", { text: a.artist }),
       el("small", { class: "num", text: `${a.loved} of ${a.songs} songs on repeat · ${duration(a.hours)}` }),
       el("small", { class: "num", text: years }),
-      el("a", { href: `https://www.discogs.com/search/?q=${query}&type=release`, target: "_blank", rel: "noopener noreferrer", text: "Find a copy ↗" })
+      marked ? "" : el("a", { href: `https://www.discogs.com/search/?q=${query}&type=release`, target: "_blank", rel: "noopener noreferrer", text: "Find a copy ↗" }),
+      el("div", { class: "shelf-actions" }, actions)
     ]);
   }
 
-  function shelfSection(shelf) {
-    const { buyFirst, alsoGreat } = shelf;
-    $("shelfSection").hidden = buyFirst.length === 0;
-    if (buyFirst.length === 0) return;
-    $("shelfNote").textContent = `Albums where you love most of the record, not just one single: at least five songs you've played ${shelf.lovedPlays} times or more. Best bets first.`;
-    fill("shelfBuy", buyFirst.map(shelfCard));
-    $("shelfMoreBlock").hidden = alsoGreat.length === 0;
-    fill("shelfMore", alsoGreat.map(shelfCard));
+  function shelfSection(shelf, marks) {
+    const api = SpotifyPersona.shelf;
+    $("shelfSection").hidden = shelf.ranked.length === 0;
+    if (shelf.ranked.length === 0) return;
+    $("shelfNote").textContent = `Albums where you love most of the record, not just one single: at least five songs you've played ${shelf.lovedPlays} times or more. Best bets first. Mark the ones you already own or don't want, and the next best album takes the spot.`;
+
+    // Redraws just the shelf. The clicked card is gone afterwards, so focus moves to whatever now sits
+    // in its place (the album that moved up), or to the list itself when nothing does.
+    function draw(clicked) {
+      let spot = null;
+      if (clicked) {
+        const li = clicked.closest("li"), list = li.parentElement;
+        spot = { list: list.id, index: [...list.children].indexOf(li) };
+      }
+      const { buyFirst, alsoGreat, owned, skipped } = api.pickShelf(shelf.ranked, marks);
+      fill("shelfBuy", buyFirst.map(a => shelfCard(a, false, draw)));
+      $("shelfMoreBlock").hidden = alsoGreat.length === 0;
+      fill("shelfMore", alsoGreat.map(a => shelfCard(a, false, draw)));
+      fill("shelfOwned", owned.map(a => shelfCard(a, true, draw)));
+      fill("shelfSkipped", skipped.map(a => shelfCard(a, true, draw)));
+      $("shelfOwnedBlock").hidden = owned.length === 0;
+      $("shelfSkippedBlock").hidden = skipped.length === 0;
+      $("shelfMarked").hidden = owned.length + skipped.length === 0;
+      $("shelfMarkedSummary").textContent = [
+        owned.length ? `${owned.length} you own` : "",
+        skipped.length ? `${skipped.length} not interested` : ""
+      ].filter(Boolean).join(" · ");
+      if (spot) {
+        const list = $(spot.list), next = list.children[Math.min(spot.index, list.children.length - 1)];
+        const target = next ? next.querySelector("button") : null;
+        if (target) target.focus({ preventScroll: true });
+      }
+    }
+    draw(null);
   }
 
   const SEASON_MONTHS ={ winter: [12, 1, 2], spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11] };
@@ -1248,8 +1292,9 @@
   // Set on every render, so detail views opened later call the current handler.
   let onHideArtist = () => {};
 
-  function render({ stats, persona, timeline, profile, coverQueue: queue, onRemoveChapter = () => {}, onToggleCovers = () => {}, onHideArtist: hideHandler = () => {} }) {
+  function render({ stats, persona, timeline, profile, coverQueue: queue, onRemoveChapter = () => {}, onToggleCovers = () => {}, onHideArtist: hideHandler = () => {}, onShelfMark: shelfHandler = () => {} }) {
     onHideArtist = hideHandler;
+    onShelfMark = shelfHandler;
     currentTimeline = timeline;
     coverQueue = queue;
     coversOn = profile.covers && SpotifyPersona.playlist.available(timeline);
@@ -1262,7 +1307,8 @@
     lineup(stats, timeline);
     genres(persona);
     setlist(stats, persona);
-    shelfSection(stats.shelf);
+    // The app updates profile.shelfMarks in place, so the shelf redraws from the same object after a click.
+    shelfSection(stats.shelf, profile.shelfMarks);
     vibes(persona);
     skips(stats);
     tour(stats, persona);

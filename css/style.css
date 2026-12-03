@@ -371,6 +371,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .shelf small { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
 .shelf a { margin-top: 6px; font: 500 .72rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--sunset); text-decoration: none; justify-self: start; }
 .shelf a:hover, .shelf a:focus-visible { text-decoration: underline; }
+.shelf-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.shelf-actions button { font: 500 .68rem var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 4px 9px; cursor: pointer; }
+.shelf-actions button:hover { color: var(--ink); border-color: var(--bar); }
+.shelf-actions button:focus-visible { outline: 2px solid var(--sunset); outline-offset: 2px; }
+.shelf-marked { margin-top: 8px; }
+.shelf-marked summary { cursor: pointer; font: 500 .8rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.shelf-marked summary:hover { color: var(--ink); }
+.shelf-marked summary:focus-visible { outline: 2px solid var(--sunset); outline-offset: 2px; }
+.shelf-marked li { opacity: .75; }
 
 /* Copy as playlist */
 .copy-pl { justify-self: start; align-self: start; font: 500 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--sunset); background: none; border: 1px solid currentColor; border-radius: 999px; padding: 5px 12px; cursor: pointer; }

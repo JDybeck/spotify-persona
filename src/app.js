@@ -24,11 +24,20 @@
           chapters: Array.isArray(saved.chapters) ? saved.chapters : [],
           covers: coversChosen ? saved.covers === true : true,
           coversChosen,
-          hiddenArtists: Array.isArray(saved.hiddenArtists) ? saved.hiddenArtists : []
+          hiddenArtists: Array.isArray(saved.hiddenArtists) ? saved.hiddenArtists : [],
+          shelfMarks: saved.shelfMarks && typeof saved.shelfMarks === "object" && !Array.isArray(saved.shelfMarks) ? saved.shelfMarks : {}
         };
       }
     } catch { /* fall through */ }
-    return { name: "", birth: null, chapters: [], covers: true, coversChosen: false, hiddenArtists: [] };
+    return { name: "", birth: null, chapters: [], covers: true, coversChosen: false, hiddenArtists: [], shelfMarks: {} };
+  }
+
+  /** Marks a record shelf album as owned or not interested ("owned", "skip"), or clears the mark (null). */
+  function setShelfMark(key, mark) {
+    // Updated in place: the rendered shelf holds this same object and redraws from it.
+    if (mark) profile.shelfMarks[key] = mark;
+    else delete profile.shelfMarks[key];
+    saveProfile();
   }
 
   function setCovers(on) {
@@ -129,6 +138,7 @@
       persona: SpotifyPersona.persona.buildPersona(stats, profile),
       coverQueue,
       onHideArtist: artist => setHidden(artist, true),
+      onShelfMark: setShelfMark,
       onToggleCovers: () => {
         setCovers(!profile.covers);
         $("coversCheck").checked = profile.covers;

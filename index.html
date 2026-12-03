@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Archivo:wght@400;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Color+Emoji&display=swap">
   <!-- Bump ?v= on every release so browsers never mix a new page with cached old scripts. -->
-  <link rel="stylesheet" href="css/style.css?v=20261203b">
+  <link rel="stylesheet" href="css/style.css?v=20261203c">
 </head>
 <body>
 <main class="wrap" id="upload">
@@ -152,6 +152,17 @@
       <h3 class="subhead">Also worth a spot</h3>
       <ol class="shelf compact" id="shelfMore"></ol>
     </div>
+    <details class="shelf-marked" id="shelfMarked">
+      <summary id="shelfMarkedSummary"></summary>
+      <div id="shelfOwnedBlock">
+        <h3 class="subhead">Already on your shelf</h3>
+        <ol class="shelf compact" id="shelfOwned"></ol>
+      </div>
+      <div id="shelfSkippedBlock">
+        <h3 class="subhead">Not interested</h3>
+        <ol class="shelf compact" id="shelfSkipped"></ol>
+      </div>
+    </details>
   </section>
 
   <section data-tab="you" id="vibesSection">
@@ -392,20 +403,21 @@
   <button type="button" class="again" id="copyFallbackClose">Close</button>
 </div>
 
-<script src="src/locale.js?v=20261203b"></script>
-<script src="src/genres.js?v=20261203b"></script>
-<script src="src/analyze.js?v=20261203b"></script>
-<script src="src/explore.js?v=20261203b"></script>
-<script src="src/wrapped.js?v=20261203b"></script>
-<script src="src/moments.js?v=20261203b"></script>
-<script src="src/search.js?v=20261203b"></script>
-<script src="src/covers.js?v=20261203b"></script>
-<script src="src/playlist.js?v=20261203b"></script>
-<script src="src/habits.js?v=20261203b"></script>
-<script src="src/vibes.js?v=20261203b"></script>
-<script src="src/persona.js?v=20261203b"></script>
-<script src="src/tattoos.js?v=20261203b"></script>
-<script src="src/render.js?v=20261203b"></script>
-<script src="src/app.js?v=20261203b"></script>
+<script src="src/locale.js?v=20261203c"></script>
+<script src="src/genres.js?v=20261203c"></script>
+<script src="src/analyze.js?v=20261203c"></script>
+<script src="src/explore.js?v=20261203c"></script>
+<script src="src/wrapped.js?v=20261203c"></script>
+<script src="src/moments.js?v=20261203c"></script>
+<script src="src/search.js?v=20261203c"></script>
+<script src="src/covers.js?v=20261203c"></script>
+<script src="src/playlist.js?v=20261203c"></script>
+<script src="src/habits.js?v=20261203c"></script>
+<script src="src/shelf.js?v=20261203c"></script>
+<script src="src/vibes.js?v=20261203c"></script>
+<script src="src/persona.js?v=20261203c"></script>
+<script src="src/tattoos.js?v=20261203c"></script>
+<script src="src/render.js?v=20261203c"></script>
+<script src="src/app.js?v=20261203c"></script>
 </body>
 </html>
