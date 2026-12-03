@@ -521,14 +521,27 @@ footer { color: var(--muted); font-size: .82rem; border-top: 1px solid var(--rul
 .w-song { font-size: clamp(2.2rem, 11vw, 3.2rem); }
 .thumb.w-cover-xs { width: 36px; height: 36px; }
 .thumb.w-cover-s { width: 56px; height: 56px; border-radius: 4px; }
-.thumb.w-cover-m { width: 112px; height: 112px; border-radius: 4px; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
-.thumb.w-cover-l { width: min(62%, 220px); height: auto; aspect-ratio: 1; border-radius: 4px; box-shadow: 0 10px 30px rgb(0 0 0 / .5); margin-top: auto; }
-.w-collage { display: flex; justify-content: center; margin-top: auto; }
-.w-collage .thumb { width: 30%; height: auto; aspect-ratio: 1; margin-inline: -3%; }
-.w-collage .thumb:nth-child(odd) { transform: rotate(-4deg) translateY(6px); }
-.w-collage .thumb:nth-child(even) { transform: rotate(5deg); }
-.w-albums .w-title { margin-top: 0; }
-.w-albums .w-collage + .w-list, .w-albums .w-list { margin-top: 0; }
+/* Covers scattered over the empty top of a slide. Each sits at a fraction (--x, --y) of the free space,
+   so the pile never spills past the card edges, and the fewer covers there are, the bigger each one is. */
+.w-art { position: relative; flex: 1 1 0; min-height: 0; container-type: size; --s: min(58cqh, 48cqw); }
+.w-art[data-n="1"] { --s: min(94cqh, 72cqw); }
+.w-art[data-n="2"] { --s: min(76cqh, 58cqw); }
+.w-art[data-n="3"] { --s: min(64cqh, 52cqw); }
+.w-art .thumb {
+  position: absolute; width: var(--s); height: var(--s); border-radius: 4px; box-shadow: 0 10px 28px rgb(0 0 0 / .5);
+  left: calc(var(--x, .5) * (100cqw - var(--s))); top: calc(var(--y, .5) * (100cqh - var(--s))); transform: rotate(var(--r, 0deg));
+}
+.w-art[data-n="2"] .thumb:nth-child(1) { --x: .05; --y: .1; --r: -4deg; }
+.w-art[data-n="2"] .thumb:nth-child(2) { --x: .95; --y: .9; --r: 3deg; }
+.w-art[data-n="3"] .thumb:nth-child(1) { --x: 0; --y: .15; --r: -4deg; }
+.w-art[data-n="3"] .thumb:nth-child(2) { --x: 1; --y: 0; --r: 3deg; }
+.w-art[data-n="3"] .thumb:nth-child(3) { --x: .5; --y: 1; --r: -2deg; }
+.w-art[data-n="4"] .thumb:nth-child(1) { --x: .02; --y: .05; --r: -4deg; }
+.w-art[data-n="4"] .thumb:nth-child(2) { --x: .98; --y: 0; --r: 3deg; }
+.w-art[data-n="4"] .thumb:nth-child(3) { --x: .2; --y: 1; --r: 2deg; }
+.w-art[data-n="4"] .thumb:nth-child(4) { --x: .8; --y: .92; --r: -3deg; }
+.w-art .thumb.none { display: none; }
+.w-art ~ .w-title { margin-top: 0; }
 /* The top artist card, styled after a trading card with a sideways label. */
 .w-card { display: grid; grid-template-columns: 30px 1fr; border-radius: 12px 40px 12px 12px; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--w) 80%, #fff), var(--w)); color: #121212; }
 .w-card-side { writing-mode: vertical-rl; transform: rotate(180deg); font: 600 .62rem var(--mono); letter-spacing: .12em; text-transform: uppercase; padding: 10px 6px; background: rgb(255 255 255 / .35); }
@@ -541,11 +554,11 @@ footer { color: var(--muted); font-size: .82rem; border-top: 1px solid var(--rul
 .w-card-song b { font-family: var(--display); font-size: 1.2rem; font-weight: 800; overflow-wrap: anywhere; }
 /* Summary: the shareable card with two columns. */
 .w-sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: auto; }
+.w-art ~ .w-sum-grid { margin-top: 0; }
 .w-sum-grid > div { min-width: 0; }
 .w-sum-grid ol { margin: 4px 0 0; padding: 0; list-style: decimal inside; font-weight: 700; color: var(--w); font-size: .92rem; }
 .w-sum-grid li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-sum-grid .w-big { font-size: 1.6rem; }
-.w-summary .thumb.w-cover-l { margin: 0 auto; width: min(52%, 190px); }
 .w-nav { display: flex; align-items: center; gap: 14px; }
 .w-nav .again { justify-self: auto; }
 .w-nav .again:disabled { opacity: .4; cursor: default; }

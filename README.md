@@ -3,7 +3,7 @@
 Drop in your Spotify data export and get a gig-poster breakdown of what your listening history says about you, in seven tabs:
 
 - **You:** your archetype, character stats, song vibes and a few embarrassing receipts.
-- **Wrapped:** a Spotify Wrapped style reveal for any year, one story slide at a time: total minutes, top genres, a card for your top artist (first play, songs played, days you listened, top song), top artists, top song, top songs, top albums and a summary card, plus your top 20 songs. Like Spotify it ranks by plays (streams of 30 seconds or more) from 1 January to 15 November, and you can switch to ranking by minutes or counting the whole year.
+- **Wrapped:** a Spotify Wrapped style reveal for any year, one story slide at a time: total minutes, top genres, a card for your top artist (first play, songs played, days you listened, top song), top artists, top song, top songs, top albums and a summary card, plus your top 20 songs. With album covers on, each slide opens with a pile of fitting covers: your top artist's own albums, the biggest song in each genre and so on (the export has no artist photos). Like Spotify it ranks by plays (streams of 30 seconds or more) from 1 January to 15 November, and you can switch to ranking by minutes or counting the whole year.
 - **Music:** your festival lineup, genre mix, setlist, a record shelf of albums worth buying on vinyl or CD, skips, search, comebacks and the colors of your album covers.
 - **Time:** eras, the rise and fall of your top artists, Explore, on this day, listening clocks and summer vs winter (plus Christmas creep).
 - **Habits:** your longest session and daily streak, who picks the music (you or the algorithm) and your device history.

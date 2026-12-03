@@ -1059,6 +1059,25 @@
     return t;
   }
 
+  /**
+   * A scattered pile of up to four covers filling the empty top of a slide, or "" when covers are off.
+   * Items are songs ({ id, track, artist }) or albums ({ albumId }); songs from one album show its cover once.
+   */
+  function slideArt(items) {
+    if (!coversOn || !currentTimeline) return "";
+    const playlist = SpotifyPersona.playlist, seen = new Set(), covers = [];
+    for (const item of items) {
+      if (!item || covers.length === 4) continue;
+      const album = item.albumId !== undefined ? item.albumId : (item.id !== undefined ? currentTimeline.trackAlbum[item.id] : -1);
+      const id = item.albumId !== undefined ? playlist.albumTrackId(currentTimeline, item.albumId) : playlist.idFor(currentTimeline, item.track, item.artist);
+      const key = album >= 0 ? `a${album}` : `t${id}`;
+      if (!id || seen.has(key)) continue;
+      seen.add(key);
+      covers.push(thumb(item));
+    }
+    return covers.length ? el("div", { class: "w-art", "aria-hidden": "true", "data-n": String(covers.length) }, covers) : "";
+  }
+
   function rankList(items, line) {
     return el("ol", { class: "w-list" }, items.map((x, i) => el("li", { style: `--i:${i}` }, [el("span", { class: "w-no", text: String(i + 1) }), ...line(x)])));
   }
@@ -1070,6 +1089,7 @@
     const slides = [];
 
     slides.push(["intro", [
+      slideArt(w.topAlbums.length ? w.topAlbums.map(a => ({ albumId: a.id })) : w.topArtists.map(a => a.topSong)),
       el("div", { class: "w-kicker", text: period }),
       el("h3", { class: "w-huge", text: `${w.year} Wrapped` }),
       el("p", { class: "w-lead" }, ["You listened for ", el("b", { text: `${fmt(w.minutes)} minutes` }), "."]),
@@ -1080,6 +1100,7 @@
 
     if (w.genres.length) {
       slides.push(["genres", [
+        slideArt(w.genres.map(g => g.topSong)),
         el("h3", { class: "w-title", text: "Your top genres" }),
         rankList(w.genres, g => [el("b", { class: "w-big", text: g.label }), el("small", { text: pct(g.share) })]),
         w.genreCoverage < 0.25 ? el("p", { class: "w-note", text: `Only ${pct(w.genreCoverage)} of your listening could be tagged with a genre.` }) : ""
@@ -1087,6 +1108,7 @@
     }
 
     slides.push(["artist", [
+      slideArt([...top.albums.map(albumId => ({ albumId })), top.topSong]),
       el("h3", { class: "w-title", text: "Your top artist" }),
       el("p", { class: "w-lead" }, by === "minutes"
         ? ["You spent ", el("b", { text: `${fmt(top.minutes)} minutes` }), " with them."]
@@ -1108,6 +1130,7 @@
     ]]);
 
     slides.push(["artists", [
+      slideArt(w.topArtists.map(a => a.topSong)),
       el("h3", { class: "w-title", text: "Your top artists" }),
       rankList(w.topArtists, a => [
         el("div", { class: "with-thumb" }, [slideCover(a.topSong, "w-cover-xs"), el("b", { class: "w-big", text: a.name })]),
@@ -1116,13 +1139,14 @@
     ]]);
 
     slides.push(["song", [
+      slideArt([song]),
       el("h3", { class: "w-title", text: "Your top song" }),
-      slideCover(song, "w-cover-l"),
       el("div", { class: "w-huge w-song", text: song.track }),
       el("p", { class: "w-lead" }, [song.artist, " · ", el("b", { text: measure(song, by) })])
     ]]);
 
     slides.push(["songs", [
+      slideArt(w.topTracks),
       el("h3", { class: "w-title", text: "Your top songs" }),
       rankList(w.topTracks.slice(0, 5), t => [
         el("div", { class: "with-thumb" }, [slideCover(t, "w-cover-xs"), el("div", { class: "with-thumb-text" }, [el("b", { text: t.track }), el("span", { text: t.artist })])]),
@@ -1132,8 +1156,8 @@
 
     if (w.topAlbums.length) {
       slides.push(["albums", [
+        slideArt(w.topAlbums.map(a => ({ albumId: a.id }))),
         el("h3", { class: "w-title", text: "Your top albums" }),
-        coversOn ? el("div", { class: "w-collage", "aria-hidden": "true" }, w.topAlbums.map(a => slideCover({ albumId: a.id }, "w-cover-m"))) : "",
         rankList(w.topAlbums, a => [
           el("div", { class: "with-thumb-text" }, [el("b", { text: a.album }), el("span", { text: a.artist })]),
           el("small", { text: by === "minutes" ? measure(a, by) : `${fmt(a.minutes)} min` })
@@ -1147,7 +1171,7 @@
       el("ol", {}, items.slice(0, 5).map(x => el("li", { text: name(x) })))
     ]);
     slides.push(["summary", [
-      slideCover(top.topSong, "w-cover-l"),
+      slideArt([...top.albums.map(albumId => ({ albumId })), ...w.topArtists.map(a => a.topSong)]),
       el("div", { class: "w-sum-grid" }, [
         col("Top artists", w.topArtists, a => a.name),
         col("Top songs", w.topTracks, t => t.track),
