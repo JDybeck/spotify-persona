@@ -1,4 +1,5 @@
-/* Layout: a night-time gig poster. Hero headline, then lineup, setlist and tour dates stacked in one 960px column. */
+/* Layout: a night-time gig poster. Hero headline, then lineup, setlist and tour dates stacked in one 960px column,
+   or packed side by side on wide screens (see the end of the file). */
 :root {
   --night: #15121b;
   --stage: #1f1a27;
@@ -60,6 +61,7 @@ button:focus-visible, label:focus-within, a:focus-visible { outline: 2px solid v
 .covers-check { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: .9rem; cursor: pointer; }
 .covers-check input { accent-color: var(--sunset); }
 .covers-check span { color: var(--muted); font-size: .8rem; }
+.spotify-login { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--muted); font-size: .85rem; }
 /* Covers of the biggest albums found so far, popping in while the export loads. */
 .load-covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
 .load-covers img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; display: block; background: var(--stage); animation: cover-pop .35s ease-out; }
@@ -371,11 +373,25 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .shelf small { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
 .shelf a { margin-top: 6px; font: 500 .72rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--sunset); text-decoration: none; justify-self: start; }
 .shelf a:hover, .shelf a:focus-visible { text-decoration: underline; }
+.shelf-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.shelf-actions button { font: 500 .68rem var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 4px 9px; cursor: pointer; }
+.shelf-actions button:hover { color: var(--ink); border-color: var(--bar); }
+.shelf-actions button:focus-visible { outline: 2px solid var(--sunset); outline-offset: 2px; }
+.shelf-marked { margin-top: 8px; }
+.shelf-marked summary { cursor: pointer; font: 500 .8rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.shelf-marked summary:hover { color: var(--ink); }
+.shelf-marked summary:focus-visible { outline: 2px solid var(--sunset); outline-offset: 2px; }
+.shelf-marked li { opacity: .75; }
 
 /* Copy as playlist */
 .copy-pl { justify-self: start; align-self: start; font: 500 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--sunset); background: none; border: 1px solid currentColor; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
 .copy-pl:hover { background: color-mix(in srgb, var(--sunset) 15%, transparent); }
 .copy-pl:focus-visible { outline: 2px solid var(--sunset); outline-offset: 2px; }
+/* With a Spotify login, "Save as playlist" sits next to "Copy as playlist". */
+.pl-actions { justify-self: start; align-self: start; display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.save-pl { color: var(--ink); }
+.save-pl:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.save-pl:disabled { opacity: .6; cursor: default; background: none; }
 .toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 20; width: min(560px, calc(100% - 32px)); background: var(--ink); color: var(--night); border-radius: 6px; padding: 12px 16px; font-size: .92rem; box-shadow: 0 8px 30px rgb(0 0 0 / .4); }
 .copy-fallback { position: fixed; inset: auto 16px calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 21; max-width: 640px; margin: 0 auto; background: var(--stage); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; display: grid; gap: 10px; box-shadow: 0 8px 30px rgb(0 0 0 / .5); }
 .copy-fallback p { margin: 0; font-size: .9rem; }
@@ -420,6 +436,20 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .receipt small { color: var(--muted); font-family: var(--mono); font-size: .75rem; }
 
 footer { color: var(--muted); font-size: .82rem; border-top: 1px solid var(--rule); padding-top: 16px; display: grid; gap: 16px; }
+
+/* Wide screens: the results become a masonry of posters, two or three sections side by side. The top bar,
+   heroes, footer and sections marked .wide (big charts, card grids) keep the full width. masonry.js sets
+   each section's row span from its height, using --masonry-gap as the space under it. */
+@media (min-width: 1500px) {
+  #result { max-width: 1880px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 8px; grid-auto-flow: row dense; gap: 0 64px; --masonry-gap: 72px; align-items: start; padding-inline: 48px; }
+  #result > .year-range, #result > footer, #result > .hero, #result > .wide { grid-column: 1 / -1; }
+}
+@media (min-width: 2400px) {
+  #result { max-width: 2880px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 3400px) {
+  #result { max-width: 3880px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @media (max-width: 560px) {
   .years-axis span:nth-child(odd) { visibility: hidden; }
   .hours-axis span:not(:nth-child(6n+1)) { visibility: hidden; }
@@ -546,6 +576,10 @@ footer { color: var(--muted); font-size: .82rem; border-top: 1px solid var(--rul
 .w-card { display: grid; grid-template-columns: 30px 1fr; border-radius: 12px 40px 12px 12px; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--w) 80%, #fff), var(--w)); color: #121212; }
 .w-card-side { writing-mode: vertical-rl; transform: rotate(180deg); font: 600 .62rem var(--mono); letter-spacing: .12em; text-transform: uppercase; padding: 10px 6px; background: rgb(255 255 255 / .35); }
 .w-card-body { padding: 16px; display: grid; gap: 12px; min-width: 0; }
+/* Artist photos (with a Spotify login) are rarely square, so they are cropped; small ones are round. */
+.thumb.artist-photo { object-fit: cover; }
+.thumb.artist-photo.w-cover-xs { border-radius: 50%; }
+.thumb.w-card-photo { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 6px; }
 .w-card-name { font-family: var(--display); font-weight: 900; font-size: 2.4rem; line-height: .95; overflow-wrap: anywhere; }
 .w-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid rgb(0 0 0 / .35); padding-top: 10px; }
 .w-card-grid small, .w-card-song small { font: 600 .6rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: rgb(0 0 0 / .7); }

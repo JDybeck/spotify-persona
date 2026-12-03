@@ -1,5 +1,7 @@
 // Wires the upload screen to the worker, keeps the user's profile (birth date, chapters) and re-renders on changes.
 (function () {
+  // A login popup coming back from Spotify only hands over its code (src/login.js); there is no page to run.
+  if (SpotifyPersona.isLoginPopup) return;
   const $ = id => document.getElementById(id);
   const drop = $("drop");
   const input = $("file");
@@ -24,11 +26,20 @@
           chapters: Array.isArray(saved.chapters) ? saved.chapters : [],
           covers: coversChosen ? saved.covers === true : true,
           coversChosen,
-          hiddenArtists: Array.isArray(saved.hiddenArtists) ? saved.hiddenArtists : []
+          hiddenArtists: Array.isArray(saved.hiddenArtists) ? saved.hiddenArtists : [],
+          shelfMarks: saved.shelfMarks && typeof saved.shelfMarks === "object" && !Array.isArray(saved.shelfMarks) ? saved.shelfMarks : {}
         };
       }
     } catch { /* fall through */ }
-    return { name: "", birth: null, chapters: [], covers: true, coversChosen: false, hiddenArtists: [] };
+    return { name: "", birth: null, chapters: [], covers: true, coversChosen: false, hiddenArtists: [], shelfMarks: {} };
+  }
+
+  /** Marks a record shelf album as owned or not interested ("owned", "skip"), or clears the mark (null). */
+  function setShelfMark(key, mark) {
+    // Updated in place: the rendered shelf holds this same object and redraws from it.
+    if (mark) profile.shelfMarks[key] = mark;
+    else delete profile.shelfMarks[key];
+    saveProfile();
   }
 
   function setCovers(on) {
@@ -128,7 +139,9 @@
       profile,
       persona: SpotifyPersona.persona.buildPersona(stats, profile),
       coverQueue,
+      spotify: SpotifyPersona.login ? SpotifyPersona.login.connection() : null,
       onHideArtist: artist => setHidden(artist, true),
+      onShelfMark: setShelfMark,
       onToggleCovers: () => {
         setCovers(!profile.covers);
         $("coversCheck").checked = profile.covers;
@@ -163,6 +176,7 @@
   }
   for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => showTab(b.dataset.tab));
   window.SpotifyPersona.showTab = showTab;
+  SpotifyPersona.masonry($("result"));
 
   // The worker stays alive after loading: it keeps the parsed history, so a new year range only re-aggregates.
   let years = [];
@@ -366,6 +380,9 @@
     saveProfile();
     if (stats) show();
   });
+
+  // Logging in or out of Spotify adds or removes artist photos and "Save as playlist" buttons.
+  if (SpotifyPersona.login) SpotifyPersona.login.onChange(() => { if (stats) show(); });
 
   $("coversCheck").checked = profile.covers;
   $("coversCheck").addEventListener("change", () => {

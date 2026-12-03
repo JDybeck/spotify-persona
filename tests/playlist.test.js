@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createAggregator } = require("../src/analyze.js");
-const { available, idFor, albumTrackId, artistTrackId, linksFor, topSongs } = require("../src/playlist.js");
+const { available, idFor, albumTrackId, artistTrackId, linksFor, urisFor, playlistTitle, topSongs } = require("../src/playlist.js");
 
 function record(y, m, d, artist, track, id, album = "Album") {
   return {
@@ -72,4 +72,19 @@ test("topSongs filters by years, months, genre and name", () => {
   assert.deepEqual(topSongs(t, { genre: "core" }).map(s => s.track), ["Doomsday"]);
   assert.deepEqual(topSongs(t, { match: /christmas/i }).map(s => [s.track, s.plays]), [["Last Christmas", 2]]);
   assert.equal(topSongs(t, {}, 1).length, 1);
+});
+
+test("urisFor gives track URIs for saving, in order and without duplicates", () => {
+  const t = timeline(history);
+  assert.deepEqual(urisFor(t, [
+    { track: "Doomsday", artist: "Architects" }, { track: "No Link", artist: "Nobody" }, { track: "Doomsday", artist: "Architects" }, { track: "Last Christmas", artist: "Wham!" }
+  ]), ["spotify:track:doom", "spotify:track:xmas"]);
+});
+
+test("playlistTitle uses the given name or the button label, with the site name", () => {
+  assert.equal(playlistTitle("2024 Wrapped, top 20"), "2024 Wrapped, top 20 · Spotify Persona");
+  assert.equal(playlistTitle("", "Copy top 50 as playlist"), "Top 50 · Spotify Persona");
+  assert.equal(playlistTitle("", "Copy birthday playlist"), "Birthday · Spotify Persona");
+  assert.equal(playlistTitle("", "Copy as playlist"), "Mix · Spotify Persona");
+  assert.ok(playlistTitle("x".repeat(300)).length <= 100);
 });

@@ -16,6 +16,9 @@
   // and streams under 30 seconds never count as plays anyway.
   const MAX_TOP_SHARE = 0.5;
   const BUY_FIRST = 12, ALSO_GREAT = 18;
+  // Enough spare albums to refill the shelf as you mark ones you own or don't want.
+  const MAX_RANKED = 120;
+  const MARKS = ["owned", "skip"];
 
   // Deluxe, remastered and anniversary editions are the same record, so they are counted together.
   const EDITION = /\s*(\(|\[|-\s)[^()[\]]*\b(deluxe|remaster(ed)?|edition|expanded|anniversary|bonus|version)\b[^()[\]]*(\)|\])?\s*$/i;
@@ -44,7 +47,7 @@
     }
 
     /** What one album looks like on the shelf, or null when it is not a whole-album favourite. */
-    function profile(a) {
+    function profile(a, key) {
       const counts = [...a.tracks.entries()].sort((x, y) => y[1] - x[1]);
       const plays = counts.reduce((s, [, n]) => s + n, 0);
       const loved = counts.filter(([, n]) => n >= LOVED_PLAYS).length;
@@ -52,6 +55,8 @@
       const years = [...a.years].sort((x, y) => x - y);
       const hours = a.ms / HOUR_MS;
       return {
+        // Stable across editions and year ranges, so a mark ("owned", "skip") keeps finding its album.
+        key,
         album: [...a.titles.entries()].sort((x, y) => y[1] - x[1])[0][0],
         artist: a.artist,
         // The most played song, so the page can show the album's cover.
@@ -67,17 +72,28 @@
       };
     }
 
+    /** Every whole-album favourite, best first (capped), for pickShelf to lay out. */
     function finish() {
-      const ranked = [...albums.values()].map(profile).filter(Boolean).sort((x, y) => y.score - x.score);
-      return {
-        lovedPlays: LOVED_PLAYS,
-        buyFirst: ranked.slice(0, BUY_FIRST),
-        alsoGreat: ranked.slice(BUY_FIRST, BUY_FIRST + ALSO_GREAT)
-      };
+      const ranked = [...albums.entries()].map(([key, a]) => profile(a, key)).filter(Boolean).sort((x, y) => y.score - x.score);
+      return { lovedPlays: LOVED_PLAYS, ranked: ranked.slice(0, MAX_RANKED) };
     }
 
     return { add, finish };
   }
 
-  return { createShelfBuilder, baseTitle, LOVED_PLAYS, MIN_LOVED };
+  /**
+   * Lays out the shelf from the ranked albums and the user's marks ({ [key]: "owned" | "skip" }).
+   * Marked albums leave the shelf and the next best ones move up to fill their spots.
+   */
+  function pickShelf(ranked, marks = {}) {
+    const open = ranked.filter(a => !MARKS.includes(marks[a.key]));
+    return {
+      buyFirst: open.slice(0, BUY_FIRST),
+      alsoGreat: open.slice(BUY_FIRST, BUY_FIRST + ALSO_GREAT),
+      owned: ranked.filter(a => marks[a.key] === "owned"),
+      skipped: ranked.filter(a => marks[a.key] === "skip")
+    };
+  }
+
+  return { createShelfBuilder, pickShelf, baseTitle, LOVED_PLAYS, MIN_LOVED, BUY_FIRST, ALSO_GREAT };
 });

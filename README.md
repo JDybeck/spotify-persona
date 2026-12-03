@@ -14,6 +14,8 @@ A **year slider** at the top filters the whole page to any span of years, and yo
 
 **Copy as playlist** buttons sit on every list worth listening to: your top 50, each vibe, eras, life stages, chapters, seasons, Christmas, comebacks, New Year's songs, birthdays and any Explore range. They copy Spotify song links; in the Spotify desktop app, make a new playlist, click inside it and paste. No login needed, since the links come from the track IDs in your own export.
 
+**Log in with Spotify** (optional, and only on sites where the owner has set it up, see below) adds two things: artist photos on the Wrapped top artist card, top artists, summary card and the lineup poster (instead of album covers), and a **Save as playlist** button next to every Copy as playlist button that creates a private playlist in your Spotify. Everything else works the same without it.
+
 The **Explore** view digs into any period: the last 4 weeks, 6 or 12 months, any specific year or all time, optionally filtered to one genre. It shows streams, minutes, distinct tracks, artists and albums, top artists and songs, the genre mix and listening clocks by hour of day.
 
 **Search** finds any artist, song or album you have played and shows its plays, hours, all-time rank, first and latest play, biggest day, plays per year and top songs or albums.
@@ -38,8 +40,26 @@ The basic **Account data** export also works if that is what you have, but it on
 - **Nothing is uploaded.** There is no backend. The zip is read in your browser and the results only exist in that tab. Your history itself never leaves the page.
 - **Only listening history is read.** The worker opens files named `Streaming_History_Audio_*.json` or `StreamingHistory*.json` and nothing else. Every other file in the export is never decompressed or parsed.
 - **Payment data is never read or stored.** This is a hard rule: payment, subscription and identity files are excluded, and a test fails if the file filter ever matches them.
-- **Album covers are on by default, and easy to turn off.** The export has no images, so the page asks Spotify's public oEmbed endpoint for cover art, using track IDs from your export: your biggest albums while the zip loads, your top 40 albums for the cover wall, each year's top albums for the palette, and thumbnails next to songs as they scroll into view. This is the only request that ever leaves the page and it only goes to Spotify. Untick "Show album covers" before dropping the zip (or press "Hide album covers" later) and no request is made; the choice is remembered. The cover URLs are cached in your browser.
+- **Album covers are on by default, and easy to turn off.** The export has no images, so the page asks Spotify's public oEmbed endpoint for cover art, using track IDs from your export: your biggest albums while the zip loads, your top 40 albums for the cover wall, each year's top albums for the palette, and thumbnails next to songs as they scroll into view. Unless you log in with Spotify (next point), this is the only request that ever leaves the page, and it only goes to Spotify. Untick "Show album covers" before dropping the zip (or press "Hide album covers" later) and no request is made; the choice is remembered. The cover URLs are cached in your browser.
+- **Logging in with Spotify is optional, and off until you press the button.** Without it, nothing below happens. When you log in:
+  - A login window opens on Spotify's own site (accounts.spotify.com), where you approve one permission: `playlist-modify-private` (create and edit your private playlists). The page never sees your password. Spotify sends back a one-time code, which the page swaps for an access token at accounts.spotify.com. There is no client secret and no backend; the login uses PKCE.
+  - The token is kept in this tab's session storage only: it is gone when you close the tab, and **Log out** removes it at once. It runs out after an hour. The longer-lived refresh token Spotify also sends is thrown away.
+  - **Artist photos:** while logged in, the page sends Spotify (api.spotify.com) the track IDs of the songs behind the artists it is about to show (the top song of each artist on the Wrapped slides and the 5 headliners on the poster, so a few dozen at most) to learn those artists' IDs, then the artist IDs to get their photos. Photos load from Spotify's image server (i.scdn.co). This happens while you are logged in even if album covers are turned off; log out to stop it. Nothing else from your export is sent: no play counts, dates, times or other songs.
+  - **Save as playlist:** only when you press it, the page sends Spotify the playlist name, a one-line description and the track IDs of the songs in that list, and Spotify creates a private playlist in your account.
+  - Spotify knows who you are from the token, so these requests are tied to your Spotify account, like anything you do in the Spotify app.
 - **What is stored.** Only what you choose to type in yourself (a first name for the greeting, birth date and life chapters), kept in your own browser's local storage. Personal details are never read from the export. Clearing site data removes it.
+
+## Setting up Log in with Spotify
+
+Login is hidden until the site has a Spotify client ID. To turn it on for your own copy:
+
+1. Create an app in the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and tick **Web API**.
+2. Add your site's address as a **redirect URI**, exactly as it is served, for example `https://jdybeck.github.io/spotify-persona/`. For a local server add a loopback address too, such as `http://127.0.0.1:3000/` (Spotify does not accept `localhost`).
+3. Put the app's **Client ID** in `src/config.js` (`spotifyClientId`). The client ID is not a secret, and there is no client secret to add. If the page is served from an address that differs from the registered one, set `spotifyRedirectUri` too.
+
+**Development mode limit:** a new Spotify app is in development mode. It only works for up to 25 Spotify users that the app's owner adds by hand under **User Management** in the dashboard; anyone else gets an error when logging in. Spotify has changed these limits several times (and now also asks for a Premium account for the app's owner), so check the dashboard for the current numbers. Opening it to everyone needs Spotify to approve the app for extended quota. Everything except login keeps working for every visitor either way.
+
+Spotify may not give development mode apps the batch endpoints (`GET /v1/tracks?ids=`, `GET /v1/artists?ids=`). The page tries them first and falls back to one request per track and artist when Spotify refuses. That works because it only looks up the handful of artists it shows.
 
 ## Run locally
 
@@ -60,7 +80,10 @@ Any static file server works, for example `python -m http.server`.
 | `src/store.js` | Compact in-memory copy of every stream, so a year range or hidden artist re-aggregates without re-reading the zip |
 | `src/habits.js` | Sessions, streaks, New Year's songs, who picks the music, devices, comebacks, seasons and Christmas |
 | `src/shelf.js` | The record shelf: albums where you love most of the songs (not one hit), ranked for buying |
-| `src/playlist.js` | Spotify links for any list of songs, and the top songs of any slice of years, months, genre or name |
+| `src/playlist.js` | Spotify links (and track URIs for saving) for any list of songs, and the top songs of any slice of years, months, genre or name |
+| `src/spotify.js` | The optional Spotify login (PKCE) and the Web API calls it makes: artist photos from track IDs and saving private playlists |
+| `src/login.js` | The login buttons, the login popup and the token for this tab |
+| `src/config.js` | The Spotify client ID, filled in by the site owner (empty hides login) |
 | `src/covers.js` | Album covers for your top albums via Spotify's oEmbed endpoint, also while the zip is still loading |
 | `src/locale.js` | Guesses the visitor's country from browser settings and shows Spotify's own data-box labels in its language(s) |
 | `src/search.js` | Accent-insensitive search over artists, songs and albums, plus their detail views |
