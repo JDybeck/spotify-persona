@@ -5,7 +5,7 @@
 // and paste the app's Client ID below. There is no client secret: login uses PKCE.
 (function (root) {
   (root.SpotifyPersona = root.SpotifyPersona || {}).config = {
-    spotifyClientId: "",
+    spotifyClientId: "7da1ef0ea7464316a1255b51e3cb498f",
     // The redirect URI registered in the dashboard. Empty means this page's own address without the
     // query string, hash or "index.html", which is right for GitHub Pages and for a local server.
     spotifyRedirectUri: ""
