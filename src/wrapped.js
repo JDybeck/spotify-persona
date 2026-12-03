@@ -88,14 +88,26 @@
     const topAlbumIds = ranked(albumCount, albumPlays, albumMs, TOP);
 
     // Second pass, only over this window's rows, for the top artist cards.
-    const card = new Map(topArtistIds.map(a => [a, { first: Infinity, songs: new Set(), days: new Set() }]));
+    const card = new Map(topArtistIds.map(a => [a, { first: Infinity, songs: new Set(), days: new Set(), albums: new Map() }]));
     for (const i of rows) {
       const t = track[i], c = card.get(trackArtist[t]);
-      if (!c || plays[i] === 0) continue;
+      if (!c) continue;
+      const al = trackAlbum[t];
+      if (al >= 0) c.albums.set(al, (c.albums.get(al) || 0) + (byPlays ? plays[i] : ms[i]));
+      if (plays[i] === 0) continue;
       const day = Math.floor(slot[i] / 24);
       if (day < c.first) c.first = day;
       c.songs.add(t);
       c.days.add(day);
+    }
+
+    // Each artist's biggest song this year, so an artist can be pictured by that song's cover.
+    const [firstT, secondT] = byPlays ? [trackPlays, trackMs] : [trackMs, trackPlays];
+    const bestTrack = new Int32Array(artistCount).fill(-1);
+    for (let t = 0; t < trackCount; t++) {
+      if (trackPlays[t] === 0 && trackMs[t] === 0) continue;
+      const a = trackArtist[t], b = bestTrack[a];
+      if (b < 0 || firstT[t] > firstT[b] || (firstT[t] === firstT[b] && secondT[t] > secondT[b])) bestTrack[a] = t;
     }
 
     const song = t => ({
@@ -110,16 +122,28 @@
       const best = songs.sort((x, y) => first[y] - first[x] || second[y] - second[x])[0];
       return {
         id: a, name: timeline.artistNames[a], plays: artistPlays[a], minutes: artistMs[a] / MINUTE_MS,
-        firstPlay: isoOf(c.first), songs: songs.length, days: c.days.size, topSong: song(best)
+        firstPlay: isoOf(c.first), songs: songs.length, days: c.days.size, topSong: song(best),
+        // The artist's most listened albums this year, for a collage of their covers.
+        albums: [...c.albums.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([al]) => al)
       };
     });
+
+    // The biggest artist in a genre, pictured by their biggest song.
+    function genreSong(key) {
+      let best = -1;
+      for (let a = 0; a < artistCount; a++) {
+        if (genre[a] !== key || bestTrack[a] < 0) continue;
+        if (best < 0 || (byPlays ? artistPlays[a] > artistPlays[best] : artistMs[a] > artistMs[best])) best = a;
+      }
+      return best < 0 ? null : song(bestTrack[best]);
+    }
 
     const measure = byPlays ? genrePlays : genreMs;
     const tagged = [...measure.values()].reduce((s, v) => s + v, 0);
     const genres = [...measure.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, TOP)
-      .map(([key, v]) => ({ key, label: GENRES[key].label, share: v / tagged }));
+      .map(([key, v]) => ({ key, label: GENRES[key].label, share: v / tagged, topSong: genreSong(key) }));
 
     let tracks = 0, artists = 0;
     for (let t = 0; t < trackCount; t++) if (trackPlays[t] > 0) tracks++;

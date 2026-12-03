@@ -82,6 +82,13 @@ test("top artist card: first play, songs, days and top song", () => {
   assert.equal(dylan.plays, 6);
   assert.equal(dylan.minutes, 6);
   assert.equal(dylan.topSong.plays, 3);
+  assert.equal(dylan.albums.length, 1, "both Dylan songs are on Fragments");
+  assert.equal(timeline.albumNames[dylan.albums[0]], "Fragments");
+});
+
+test("each genre is pictured by its biggest artist's biggest song", () => {
+  const w = wrap(timeline, { year: 2026 });
+  for (const g of w.genres) assert.ok(g.topSong && g.topSong.track, g.key);
 });
 
 test("a year with nothing in it gives null", () => {
