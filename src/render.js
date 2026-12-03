@@ -83,7 +83,7 @@
       ])),
       el("span", { class: "plays num", text: `${fmt(t.plays)} plays` })
     ])));
-    fill("setlistCopy", [copyButton(() => stats.topTracks, `Copy top ${stats.topTracks.length} as playlist`)]);
+    fill("setlistCopy", [copyButton(() => stats.topTracks, `Copy top ${stats.topTracks.length} as playlist`, `My top ${stats.topTracks.length}, ${stats.first.slice(0, 4)}–${stats.last.slice(0, 4)}`)]);
   }
 
   // Set on every render: saves a shelf mark ("owned", "skip" or null to undo) for an album key.
@@ -156,7 +156,7 @@
 
   const SEASON_MONTHS ={ winter: [12, 1, 2], spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11] };
   /** Copy button for the most played songs in a slice of the history (years, months, genre or name pattern). */
-  const sliceButton = filter => copyButton(() => SpotifyPersona.playlist.topSongs(currentTimeline, filter));
+  const sliceButton = (filter, name) => copyButton(() => SpotifyPersona.playlist.topSongs(currentTimeline, filter), "Copy as playlist", name);
 
   function vibes(persona) {
     const { energy, vibes: list } = persona.vibes;
@@ -175,7 +175,7 @@
         el("span", { class: "dot", style: `background:${energyVar(s.energy)}` }),
         el("span", {}, withThumb(s, [el("b", { text: s.track }), el("small", { text: `${s.artist} · ${s.detail}` })]))
       ]))),
-      copyButton(() => v.playlist, `Copy ${v.playlist.length} as playlist`)
+      copyButton(() => v.playlist, `Copy ${v.playlist.length} as playlist`, v.name)
     ])));
   }
 
@@ -219,7 +219,7 @@
       el("span", { class: "when", text: e.from === e.to ? `${e.from}` : `${e.from}–${e.to}` }),
       el("h3", { text: e.name }),
       el("p", { text: e.text }),
-      sliceButton({ years: [e.from, e.to] })
+      sliceButton({ years: [e.from, e.to] }, `${e.name}, ${range(e.from, e.to)}`)
     ])));
   }
 
@@ -241,7 +241,7 @@
       el("p", {}, [el("b", { text: "Headliners: " }), s.top.join(", ")]),
       s.song ? el("p", {}, [el("b", { text: "Your song: " }), `"${s.song.track}" by ${s.song.artist}`]) : "",
       s.genreLabel ? el("span", { class: "genre", style: `color:${genreVar(s.genre)}`, text: s.genreLabel }) : "",
-      sliceButton({ years: [s.from, s.to] })
+      sliceButton({ years: [s.from, s.to] }, `${s.name}, ${range(s.from, s.to)}`)
     ])));
   }
 
@@ -269,7 +269,7 @@
         ...(c.empty ? [el("p", { text: "No streaming history from these years." })] : [
           el("p", {}, [el("b", { text: "Headliners: " }), c.top.join(", ")]),
           c.song ? el("p", {}, [el("b", { text: "Your song: " }), `"${c.song.track}" by ${c.song.artist}`]) : "",
-          sliceButton({ years: [c.from, c.to] }),
+          sliceButton({ years: [c.from, c.to] }, `${c.label}, ${range(c.from, c.to)}`),
           c.countries.length ? el("p", {}, [el("b", { text: "Streaming from: " }), ...countryLine(c.countries)]) : "",
           c.genreLabel ? el("span", { class: "genre", style: `color:${genreVar(c.genre)}`, text: c.genreLabel }) : ""
         ])
@@ -351,7 +351,7 @@
     return [
       head,
       el("div", { class: "tiles" }, tiles.map(([value, label]) => el("div", { class: "tile" }, [el("b", { class: "num", text: value }), el("span", { text: label })]))),
-      copyButton(() => SpotifyPersona.explore.query(currentTimeline, range, exploreState.genre || null, 50).topTracks, `Copy top 50 of ${range.label.toLowerCase()} as playlist`),
+      copyButton(() => SpotifyPersona.explore.query(currentTimeline, range, exploreState.genre || null, 50).topTracks, `Copy top 50 of ${range.label.toLowerCase()} as playlist`, `Top 50, ${range.label.toLowerCase()}${exploreState.genre ? ` (${(SpotifyPersona.genres.GENRES[exploreState.genre] || {}).label || exploreState.genre})` : ""}`),
       el("div", { class: "year-cols" }, [
         el("div", {}, [el("h3", { text: "Top artists" }), el("ol", { class: "ranked" }, result.topArtists.map(a => el("li", {}, [
           el("span", { text: a.name }),
@@ -436,12 +436,46 @@
     $("copyFallbackClose").onclick = () => { $("copyFallback").hidden = true; };
   }
 
+  // What the page can do with the user's Spotify login (artist photos, saving playlists), or null when logged out.
+  let spotifyApi = null;
+
+  /**
+   * A "Save as playlist" button: creates a private playlist in the logged-in user's Spotify with the songs
+   * getSongs returns on click. Only shown when logged in.
+   */
+  function saveButton(timeline, getSongs, title) {
+    const b = el("button", { type: "button", class: "copy-pl save-pl", text: "Save as playlist", title: `Save as "${title}" in your Spotify` });
+    const api = spotifyApi;
+    b.addEventListener("click", async () => {
+      const uris = SpotifyPersona.playlist.urisFor(timeline, getSongs());
+      if (uris.length === 0) { toast("None of these songs have Spotify links in your export."); return; }
+      b.disabled = true;
+      b.textContent = "Saving...";
+      try {
+        const saved = await api.savePlaylist({ name: title, description: "Made with Spotify Persona from my own streaming history.", uris });
+        b.textContent = "Saved";
+        toast(`Saved "${title}" with ${saved.count} ${saved.count === 1 ? "song" : "songs"} as a private playlist in your Spotify.`);
+      } catch (err) {
+        console.warn("Saving the playlist failed", err);
+        b.disabled = false;
+        b.textContent = "Save as playlist";
+        const status = err && err.status;
+        toast(status === 401 ? "Your Spotify login has run out. Log in again to save playlists."
+          : status === 403 ? "Spotify refused to save it. If the app is in development mode, your account has to be added to it in the Spotify dashboard."
+          : "Couldn't save the playlist. Try again in a moment.");
+      }
+    });
+    return b;
+  }
+
   /**
    * A "Copy as playlist" button. getSongs runs on click and returns { track, artist } items; their Spotify
    * links go to the clipboard, ready to paste into a playlist in the Spotify app. Returns "" when the
    * export has no track IDs (the basic account-data export), so callers can always include it.
+   * When the user is logged in to Spotify, a "Save as playlist" button comes with it, saving under `name`
+   * (or a name made from the label).
    */
-  function copyButton(getSongs, label = "Copy as playlist") {
+  function copyButton(getSongs, label = "Copy as playlist", name = "") {
     if (!currentTimeline || !SpotifyPersona.playlist.available(currentTimeline)) return "";
     const timeline = currentTimeline;
     const b = el("button", { type: "button", class: "copy-pl", text: label });
@@ -458,7 +492,8 @@
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => showCopyFallback(text));
       else showCopyFallback(text);
     });
-    return b;
+    if (!spotifyApi) return b;
+    return el("span", { class: "pl-actions" }, [b, saveButton(timeline, getSongs, SpotifyPersona.playlist.playlistTitle(name, label))]);
   }
 
   // Cover lookups are kept per timeline, so re-rendering (a new chapter, a name change) never refetches.
@@ -513,11 +548,12 @@
   const POSTER_LANES = [[4, 34, 6, 38], [56, 30, 72, 44], [30, 26, 38, 50], [66, 24, 18, 41], [10, 22, 58, 47]];
 
   /**
-   * The headliners' covers (each artist's most played song) drifting across behind the lineup, or ""
-   * when covers are off. Each one fades in once its cover arrives, and drops out if there is none.
+   * The headliners drifting across behind the lineup: artist photos when logged in to Spotify, else the
+   * cover of each artist's most played song, or "" when neither is on. Each one fades in once its image
+   * arrives, and drops out if there is none.
    */
   function posterArt(artists, timeline) {
-    if (!coversOn || !coverQueue) return "";
+    if (!spotifyApi && (!coversOn || !coverQueue)) return "";
     const playlist = SpotifyPersona.playlist;
     const covers = artists.map((a, i) => {
       const id = playlist.artistTrackId(timeline, timeline.artistNames.indexOf(a.name));
@@ -528,10 +564,19 @@
       const img = el("img", { alt: "", referrerpolicy: "no-referrer", decoding: "async", style });
       img.addEventListener("load", () => img.classList.add("shown"));
       img.addEventListener("error", () => img.remove());
-      coverQueue.get(id).then(url => (url ? (img.src = url) : img.remove()));
+      artistImage(a.name, id).then(url => (url ? (img.src = url) : img.remove()));
       return img;
     }).filter(Boolean);
     return covers.length ? el("div", { class: "poster-art", "aria-hidden": "true" }, covers) : "";
+  }
+
+  /**
+   * The picture for an artist known by one of their Spotify track IDs: their photo when logged in to
+   * Spotify, else (or when Spotify has none) that track's album cover when covers are on. URL or null.
+   */
+  function artistImage(name, trackId) {
+    const photo = spotifyApi ? spotifyApi.photos.get(trackId, name) : Promise.resolve(null);
+    return photo.then(url => url || (coversOn && coverQueue ? coverQueue.get(trackId) : null));
   }
 
   function coverRow(items, reverse) {
@@ -635,7 +680,7 @@
       el("span", { class: "when num", text: `Turning ${day.year - birth.year} · ${day.year} · ${duration(day.minutes / 60)}` }),
       ...withThumb(day.topTracks[0], songLine(day.topTracks[0]))
     ])) : [el("li", { class: "empty-note", text: "No music on your birthdays yet. Time to fix that." })]);
-    fill("birthdaysCopy", days.length ? [copyButton(() => days.map(d => d.topTracks[0]), "Copy birthday playlist")] : []);
+    fill("birthdaysCopy", days.length ? [copyButton(() => days.map(d => d.topTracks[0]), "Copy birthday playlist", "Birthday songs")] : []);
   }
 
   /** Bump chart of yearly ranks: rank 1 at the top, lines broken where an artist dropped out of the top 15. */
@@ -889,7 +934,7 @@
         el("small", { text: `${c.artist} · ${fmt(c.playsBefore)} plays until ${c.lastYear}, ${fmt(c.playsAfter)} since` })
       ])
     ])));
-    fill("comebacksCopy", list.length ? [copyButton(() => list, "Copy comebacks playlist")] : []);
+    fill("comebacksCopy", list.length ? [copyButton(() => list, "Copy comebacks playlist", "Comebacks")] : []);
   }
 
   const SEASON_STYLE = { winter: ["Winter", "var(--c2)"], spring: ["Spring", "var(--c5)"], summer: ["Summer", "var(--c3)"], autumn: ["Autumn", "var(--c1)"] };
@@ -901,7 +946,7 @@
     fill("seasonGrid", Object.entries(SEASON_STYLE).map(([key, [label, color]]) => el("div", { class: "season", style: `--season:${color}` }, [
       el("h3", { text: label }),
       el("ol", {}, s.top[key].map(a => el("li", { text: a.name }))),
-      sliceButton({ months: SEASON_MONTHS[key] })
+      sliceButton({ months: SEASON_MONTHS[key] }, `${label} songs`)
     ])));
     $("seasonalNote").textContent = s.seasonal.length
       ? `Most seasonal: ${s.seasonal.slice(0, 4).map(a => `${a.name} (${pct(a.share)} ${a.season})`).join(", ")}.`
@@ -915,7 +960,7 @@
     const typicalText = typical ? ` Your Christmas season usually starts around ${Number(typical.slice(3))} ${MONTHS[Number(typical.slice(0, 2)) - 1]}.` : "";
     const topText = c.topSongs.length ? ` Favourite: "${c.topSongs[0].track}" by ${c.topSongs[0].artist}.` : "";
     $("christmasNote").textContent = `${fmt(c.total)} plays of Christmas songs.${typicalText}${topText}`;
-    fill("christmasCopy", [sliceButton({ match: SpotifyPersona.habits.CHRISTMAS })]);
+    fill("christmasCopy", [sliceButton({ match: SpotifyPersona.habits.CHRISTMAS }, "Christmas")]);
     fill("christmasYears", [...c.byYear].reverse().map(y => el("li", {}, [
       el("span", { class: "when num", text: `${y.year} · ${fmt(y.plays)} ${y.plays === 1 ? "play" : "plays"}` }),
       el("b", { text: y.first ? `First on ${Number(y.first.slice(3))} ${MONTHS[Number(y.first.slice(0, 2)) - 1]}` : "Only out of season" }),
@@ -930,7 +975,7 @@
       el("span", { class: "when num", text: `${prettyDate(n.date)} · ${n.time}` }),
       ...withThumb(n, [el("b", { text: `"${n.track}"` }), el("small", { text: n.artist })])
     ])));
-    fill("newYearCopy", list.length ? [copyButton(() => list, "Copy New Year playlist")] : []);
+    fill("newYearCopy", list.length ? [copyButton(() => list, "Copy New Year playlist", "First songs of the year")] : []);
   }
 
   // Dominant colours per image URL, so re-renders do not sample the same cover again.
@@ -1103,6 +1148,24 @@
     return t;
   }
 
+  /**
+   * An artist's picture for a slide: their photo when logged in to Spotify, else the cover of `song` (their
+   * top song), or "" when there is neither. With photoOnly, there is no cover fallback.
+   */
+  function artistSlideImage(name, song, size, photoOnly = false) {
+    const trackId = song && currentTimeline ? SpotifyPersona.playlist.idFor(currentTimeline, song.track, song.artist) : null;
+    if (!spotifyApi || !trackId) return photoOnly ? "" : slideCover(song, size);
+    const img = el("img", { class: `thumb artist-photo ${size}`, alt: "", referrerpolicy: "no-referrer", decoding: "async" });
+    img.addEventListener("error", () => img.remove());
+    spotifyApi.photos.get(trackId, name).then(url => {
+      if (url) { img.src = url; return; }
+      const cover = photoOnly ? "" : slideCover(song, size);
+      if (cover) img.replaceWith(cover);
+      else img.remove();
+    });
+    return img;
+  }
+
   function rankList(items, line) {
     return el("ol", { class: "w-list" }, items.map((x, i) => el("li", { style: `--i:${i}` }, [el("span", { class: "w-no", text: String(i + 1) }), ...line(x)])));
   }
@@ -1138,6 +1201,8 @@
       el("div", { class: "w-card" }, [
         el("div", { class: "w-card-side", text: `${w.year} Wrapped · No. 1 artist` }),
         el("div", { class: "w-card-body" }, [
+          // Logged out, the card keeps only the top song's cover below, so it never shows the same cover twice.
+          artistSlideImage(top.name, top.topSong, "w-card-photo", true),
           el("div", { class: "w-card-name", text: top.name }),
           el("div", { class: "w-card-grid" }, [
             ["First play", shortDate(top.firstPlay)], ["Songs played", fmt(top.songs)],
@@ -1154,7 +1219,7 @@
     slides.push(["artists", [
       el("h3", { class: "w-title", text: "Your top artists" }),
       rankList(w.topArtists, a => [
-        el("div", { class: "with-thumb" }, [slideCover(a.topSong, "w-cover-xs"), el("b", { class: "w-big", text: a.name })]),
+        el("div", { class: "with-thumb" }, [artistSlideImage(a.name, a.topSong, "w-cover-xs"), el("b", { class: "w-big", text: a.name })]),
         el("small", { text: measure(a, by) })
       ])
     ]]);
@@ -1191,7 +1256,7 @@
       el("ol", {}, items.slice(0, 5).map(x => el("li", { text: name(x) })))
     ]);
     slides.push(["summary", [
-      slideCover(top.topSong, "w-cover-l"),
+      artistSlideImage(top.name, top.topSong, "w-cover-l"),
       el("div", { class: "w-sum-grid" }, [
         col("Top artists", w.topArtists, a => a.name),
         col("Top songs", w.topTracks, t => t.track),
@@ -1249,7 +1314,7 @@
   }
 
   function wrappedTop(w) {
-    for (const old of document.querySelectorAll("#wrappedTopSection > .copy-pl")) old.remove();
+    for (const old of document.querySelectorAll("#wrappedTopSection > .copy-pl, #wrappedTopSection > .pl-actions")) old.remove();
     $("wrappedTopSection").hidden = !w;
     if (!w) return;
     $("wrappedTopEyebrow").textContent = `${w.year} Wrapped · ranked by ${w.by}`;
@@ -1258,7 +1323,7 @@
       el("div", { class: "song" }, withThumb(t, [el("b", { text: t.track }), el("span", { text: t.artist })])),
       el("span", { class: "plays", text: measure(t, w.by) })
     ])));
-    const copy = copyButton(() => w.topTracks, `Copy top ${w.topTracks.length} as playlist`);
+    const copy = copyButton(() => w.topTracks, `Copy top ${w.topTracks.length} as playlist`, `${w.year} Wrapped, top ${w.topTracks.length}`);
     if (copy) $("wrappedTopTitle").after(copy);
   }
 
@@ -1292,11 +1357,12 @@
   // Set on every render, so detail views opened later call the current handler.
   let onHideArtist = () => {};
 
-  function render({ stats, persona, timeline, profile, coverQueue: queue, onRemoveChapter = () => {}, onToggleCovers = () => {}, onHideArtist: hideHandler = () => {}, onShelfMark: shelfHandler = () => {} }) {
+  function render({ stats, persona, timeline, profile, coverQueue: queue, spotify = null, onRemoveChapter = () => {}, onToggleCovers = () => {}, onHideArtist: hideHandler = () => {}, onShelfMark: shelfHandler = () => {} }) {
     onHideArtist = hideHandler;
     onShelfMark = shelfHandler;
     currentTimeline = timeline;
     coverQueue = queue;
+    spotifyApi = spotify && SpotifyPersona.playlist.available(timeline) ? spotify : null;
     coversOn = profile.covers && SpotifyPersona.playlist.available(timeline);
     if (!coversOn) setGlow(null);
     greeting(profile);
