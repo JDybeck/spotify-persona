@@ -176,6 +176,7 @@
   }
   for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => showTab(b.dataset.tab));
   window.SpotifyPersona.showTab = showTab;
+  SpotifyPersona.masonry($("result"));
 
   // The worker stays alive after loading: it keeps the parsed history, so a new year range only re-aggregates.
   let years = [];
