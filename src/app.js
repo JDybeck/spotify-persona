@@ -1,5 +1,7 @@
 // Wires the upload screen to the worker, keeps the user's profile (birth date, chapters) and re-renders on changes.
 (function () {
+  // A login popup coming back from Spotify only hands over its code (src/login.js); there is no page to run.
+  if (SpotifyPersona.isLoginPopup) return;
   const $ = id => document.getElementById(id);
   const drop = $("drop");
   const input = $("file");
@@ -137,6 +139,7 @@
       profile,
       persona: SpotifyPersona.persona.buildPersona(stats, profile),
       coverQueue,
+      spotify: SpotifyPersona.login ? SpotifyPersona.login.connection() : null,
       onHideArtist: artist => setHidden(artist, true),
       onShelfMark: setShelfMark,
       onToggleCovers: () => {
@@ -377,6 +380,9 @@
     saveProfile();
     if (stats) show();
   });
+
+  // Logging in or out of Spotify adds or removes artist photos and "Save as playlist" buttons.
+  if (SpotifyPersona.login) SpotifyPersona.login.onChange(() => { if (stats) show(); });
 
   $("coversCheck").checked = profile.covers;
   $("coversCheck").addEventListener("change", () => {

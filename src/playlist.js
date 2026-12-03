@@ -1,5 +1,6 @@
 // Turns lists of songs into Spotify links that can be pasted into a playlist in the Spotify app.
 // No login and no API: it only uses the track IDs that are already in the user's own export.
+// The same IDs, as track URIs, are what "Save as playlist" sends when the user has logged in to Spotify.
 (function (root, factory) {
   const isNode = typeof module === "object" && module.exports;
   const deps = isNode
@@ -73,18 +74,37 @@
     return (timeline.trackSpotifyIds || []).some(Boolean);
   }
 
-  /** Spotify links for songs given as { track, artist }, in order, without duplicates or unknown songs. */
-  function linksFor(timeline, songs) {
+  /** Spotify track IDs for songs given as { track, artist }, in order, without duplicates or unknown songs. */
+  function idsFor(timeline, songs) {
     const byKey = lookup(timeline);
     const seen = new Set();
-    const links = [];
     for (const s of songs) {
       const id = byKey.get(keyOf(s.track, s.artist));
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
-      links.push(`https://open.spotify.com/track/${id}`);
+      if (id) seen.add(id);
     }
-    return links;
+    return [...seen];
+  }
+
+  /** Spotify links for songs given as { track, artist }, in order, without duplicates or unknown songs. */
+  function linksFor(timeline, songs) {
+    return idsFor(timeline, songs).map(id => `https://open.spotify.com/track/${id}`);
+  }
+
+  /** Spotify track URIs (spotify:track:...) for songs, as the Web API takes them when adding to a playlist. */
+  function urisFor(timeline, songs) {
+    return idsFor(timeline, songs).map(id => `spotify:track:${id}`);
+  }
+
+  /**
+   * A playlist name for a saved list: the given name, or one made from the copy button's label
+   * ("Copy top 50 as playlist" becomes "Top 50"), with the site's name after it.
+   */
+  function playlistTitle(name, label = "") {
+    let base = String(name || "").trim();
+    if (!base) base = String(label).replace(/^copy\s+/i, "").replace(/(?:^|\s+)as playlist$/i, "").replace(/\s+playlist$/i, "").trim();
+    if (!base) base = "Mix";
+    base = base[0].toUpperCase() + base.slice(1);
+    return `${base} · Spotify Persona`.slice(0, 100);
   }
 
   /**
@@ -115,5 +135,5 @@
       .map(([t, n]) => ({ track: timeline.trackNames[t], artist: timeline.artistNames[timeline.trackArtist[t]], plays: n }));
   }
 
-  return { available, idFor, albumTrackId, artistTrackId, linksFor, topSongs, DEFAULT_SIZE };
+  return { available, idFor, albumTrackId, artistTrackId, linksFor, urisFor, playlistTitle, topSongs, DEFAULT_SIZE };
 });
