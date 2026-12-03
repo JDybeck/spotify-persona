@@ -33,7 +33,6 @@ test("an album with many loved songs makes the shelf", () => {
   assert.equal(a.songs, 6);
   assert.equal(a.plays, 60);
   assert.equal(a.hours, 3);
-  assert.equal(a.skipRate, 0);
 });
 
 test("too few loved songs keeps an album off the shelf", () => {
@@ -51,20 +50,11 @@ test("short streams do not count as plays", () => {
   assert.equal(shelf.buyFirst.length, 0);
 });
 
-test("albums you skip through go to stream instead", () => {
-  const kept = plays(SONGS, 10);
-  const skipped = plays(SONGS, 10, { album: "Skippy" }).map((s, i) => ({ ...s, skipped: i % 2 === 0 }));
-  const shelf = build([...kept, ...skipped]);
-  assert.deepEqual(shelf.buyFirst.map(a => a.album), ["Record"]);
-  assert.deepEqual(shelf.streamInstead.map(a => a.album), ["Skippy"]);
-  assert.equal(shelf.streamInstead[0].skipRate, 0.5);
-});
-
-test("without skip data nothing is sent to stream instead", () => {
-  const shelf = build(plays(SONGS, 10, { skipped: null }));
-  assert.equal(shelf.hasBehaviorData, false);
-  assert.equal(shelf.buyFirst[0].skipRate, null);
-  assert.equal(shelf.streamInstead.length, 0);
+test("skipping songs now and then does not keep an album off the shelf or lower it", () => {
+  const skippy = plays(SONGS, 10, { album: "Skippy" }).map((s, i) => ({ ...s, skipped: i % 2 === 0 }));
+  const shelf = build([...plays(SONGS, 10), ...skippy]);
+  assert.deepEqual(shelf.buyFirst.map(a => a.album).sort(), ["Record", "Skippy"]);
+  assert.equal(shelf.buyFirst[0].score, shelf.buyFirst[1].score);
 });
 
 test("deluxe editions are counted with the original record", () => {
@@ -84,12 +74,6 @@ test("buy first ranks more loved songs and more hours higher", () => {
   const small = plays(SONGS, 10, { album: "Small" });
   const big = plays([...SONGS, "G", "H"], 20, { album: "Big" });
   assert.deepEqual(build([...small, ...big]).buyFirst.map(a => a.album), ["Big", "Small"]);
-});
-
-test("skipping through an album ranks it lower", () => {
-  const clean = plays(SONGS, 10, { album: "Clean" });
-  const skippy = plays(SONGS, 10, { album: "Skippy" }).map((s, i) => ({ ...s, skipped: i % 4 === 0 }));
-  assert.deepEqual(build([...skippy, ...clean]).buyFirst.map(a => a.album), ["Clean", "Skippy"]);
 });
 
 test("podcasts and records without an album are ignored", () => {

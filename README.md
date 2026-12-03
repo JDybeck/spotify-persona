@@ -59,7 +59,7 @@ Any static file server works, for example `python -m http.server`.
 | `src/genres.js` | Genre definitions and the artist-to-genre dictionary |
 | `src/store.js` | Compact in-memory copy of every stream, so a year range or hidden artist re-aggregates without re-reading the zip |
 | `src/habits.js` | Sessions, streaks, New Year's songs, who picks the music, devices, comebacks, seasons and Christmas |
-| `src/shelf.js` | The record shelf: albums where you love most of the songs (not one hit), ranked for buying, plus the ones better streamed |
+| `src/shelf.js` | The record shelf: albums where you love most of the songs (not one hit), ranked for buying |
 | `src/playlist.js` | Spotify links for any list of songs, and the top songs of any slice of years, months, genre or name |
 | `src/covers.js` | Album covers for your top albums via Spotify's oEmbed endpoint, also while the zip is still loading |
 | `src/locale.js` | Guesses the visitor's country from browser settings and shows Spotify's own data-box labels in its language(s) |
@@ -97,7 +97,7 @@ Spotify's export has no audio analysis, and its audio-features API is closed to 
 
 ### The record shelf
 
-An album makes the shelf when at least five of its songs have 10+ plays each and no single song makes up half its plays, so albums you only know for one hit stay off. Deluxe, remastered and other editions count as the same record. Albums are ranked by how many songs you love and how long you've played them, and skipping pulls an album down. Albums you skip 40% of the time or more go under "Better streamed". Each album has a Discogs search link. It's a plain link, so nothing is sent unless you click it.
+An album makes the shelf when at least five of its songs have 10+ plays each and no single song makes up half its plays, so albums you only know for one hit stay off. Deluxe, remastered and other editions count as the same record. Albums are ranked by how many songs you love and how long you've played them. Skips are ignored on purpose: skipping a song now and then says nothing about whether you love the record, and streams under 30 seconds never count as plays anyway. Each album has a Discogs search link. It's a plain link, so nothing is sent unless you click it.
 
 ### The archetype
 

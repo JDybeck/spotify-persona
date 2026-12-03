@@ -12,10 +12,10 @@
   // An album makes the shelf when this many of its songs are loved...
   const MIN_LOVED = 5;
   // ...and no single song carries it (a one-hit album is a single, not a record to buy).
+  // Skips are deliberately ignored: skipping a song now and then says nothing about loving the record,
+  // and streams under 30 seconds never count as plays anyway.
   const MAX_TOP_SHARE = 0.5;
-  // Albums you skip through this often are better streamed than bought.
-  const STREAM_SKIP_RATE = 0.4;
-  const BUY_FIRST = 12, ALSO_GREAT = 18, STREAM_INSTEAD = 6;
+  const BUY_FIRST = 12, ALSO_GREAT = 18;
 
   // Deluxe, remastered and anniversary editions are the same record, so they are counted together.
   const EDITION = /\s*(\(|\[|-\s)[^()[\]]*\b(deluxe|remaster(ed)?|edition|expanded|anniversary|bonus|version)\b[^()[\]]*(\)|\])?\s*$/i;
@@ -29,19 +29,13 @@
 
   function createShelfBuilder() {
     const albums = new Map();
-    let hasBehaviorData = false;
 
     function add(r) {
       if (r.kind !== "music" || !r.album) return;
       const key = `${baseTitle(r.album)}\u0000${r.artist}`;
       let a = albums.get(key);
-      if (!a) albums.set(key, (a = { artist: r.artist, titles: new Map(), tracks: new Map(), ms: 0, starts: 0, skips: 0, years: new Set() }));
+      if (!a) albums.set(key, (a = { artist: r.artist, titles: new Map(), tracks: new Map(), ms: 0, years: new Set() }));
       a.ms += r.ms;
-      a.starts++;
-      if (r.skipped !== null) {
-        hasBehaviorData = true;
-        if (r.skipped) a.skips++;
-      }
       if (r.ms >= MIN_PLAY_MS) {
         a.tracks.set(r.track, (a.tracks.get(r.track) || 0) + 1);
         a.titles.set(r.album, (a.titles.get(r.album) || 0) + 1);
@@ -66,29 +60,24 @@
         songs: counts.length,
         plays,
         hours: Math.round(hours * 10) / 10,
-        skipRate: hasBehaviorData ? a.skips / a.starts : null,
         firstYear: years[0],
         lastYear: years[years.length - 1],
-        // More loved songs and hours rank higher; skipping through the record pulls it down.
-        score: loved * Math.sqrt(hours) * (1 - (hasBehaviorData ? a.skips / a.starts : 0))
+        // More loved songs rank higher, then more hours (square root, so a few giant albums don't drown the rest).
+        score: loved * Math.sqrt(hours)
       };
     }
 
     function finish() {
-      const all = [...albums.values()].map(profile).filter(Boolean);
-      const skippy = p => p.skipRate !== null && p.skipRate >= STREAM_SKIP_RATE;
-      const keep = all.filter(p => !skippy(p)).sort((x, y) => y.score - x.score);
+      const ranked = [...albums.values()].map(profile).filter(Boolean).sort((x, y) => y.score - x.score);
       return {
-        hasBehaviorData,
         lovedPlays: LOVED_PLAYS,
-        buyFirst: keep.slice(0, BUY_FIRST),
-        alsoGreat: keep.slice(BUY_FIRST, BUY_FIRST + ALSO_GREAT),
-        streamInstead: all.filter(skippy).sort((x, y) => y.hours - x.hours).slice(0, STREAM_INSTEAD)
+        buyFirst: ranked.slice(0, BUY_FIRST),
+        alsoGreat: ranked.slice(BUY_FIRST, BUY_FIRST + ALSO_GREAT)
       };
     }
 
     return { add, finish };
   }
 
-  return { createShelfBuilder, baseTitle, LOVED_PLAYS, MIN_LOVED, STREAM_SKIP_RATE };
+  return { createShelfBuilder, baseTitle, LOVED_PLAYS, MIN_LOVED };
 });

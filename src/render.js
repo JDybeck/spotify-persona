@@ -89,28 +89,25 @@
   /** One album on the record shelf: cover, title, how much of it you love, and a Discogs search to find a copy. */
   function shelfCard(a) {
     const years = a.firstYear === a.lastYear ? `${a.firstYear}` : `${a.firstYear}–${a.lastYear}`;
-    const skips = a.skipRate === null ? "" : ` · skips ${pct(a.skipRate)}`;
     const query = encodeURIComponent(`${a.artist} ${a.album}`);
     return el("li", {}, [
       thumb(a),
       el("b", { text: a.album }),
       el("span", { text: a.artist }),
       el("small", { class: "num", text: `${a.loved} of ${a.songs} songs on repeat · ${duration(a.hours)}` }),
-      el("small", { class: "num", text: `${years}${skips}` }),
+      el("small", { class: "num", text: years }),
       el("a", { href: `https://www.discogs.com/search/?q=${query}&type=release`, target: "_blank", rel: "noopener noreferrer", text: "Find a copy ↗" })
     ]);
   }
 
   function shelfSection(shelf) {
-    const { buyFirst, alsoGreat, streamInstead } = shelf;
+    const { buyFirst, alsoGreat } = shelf;
     $("shelfSection").hidden = buyFirst.length === 0;
     if (buyFirst.length === 0) return;
     $("shelfNote").textContent = `Albums where you love most of the record, not just one single: at least five songs you've played ${shelf.lovedPlays} times or more. Best bets first.`;
     fill("shelfBuy", buyFirst.map(shelfCard));
     $("shelfMoreBlock").hidden = alsoGreat.length === 0;
     fill("shelfMore", alsoGreat.map(shelfCard));
-    $("shelfStreamBlock").hidden = streamInstead.length === 0;
-    fill("shelfStream", streamInstead.map(shelfCard));
   }
 
   const SEASON_MONTHS ={ winter: [12, 1, 2], spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11] };
