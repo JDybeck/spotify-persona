@@ -4,7 +4,7 @@ Drop in your Spotify data export and get a gig-poster breakdown of what your lis
 
 - **You:** your archetype, character stats, song vibes and a few embarrassing receipts.
 - **Wrapped:** a Spotify Wrapped style reveal for any year, one story slide at a time: total minutes, top genres, a card for your top artist (first play, songs played, days you listened, top song), top artists, top song, top songs, top albums and a summary card, plus your top 20 songs. Like Spotify it ranks by plays (streams of 30 seconds or more) from 1 January to 15 November, and you can switch to ranking by minutes or counting the whole year.
-- **Music:** your festival lineup, genre mix, setlist, skips, search, comebacks and the colors of your album covers.
+- **Music:** your festival lineup, genre mix, setlist, a record shelf of albums worth buying on vinyl or CD, skips, search, comebacks and the colors of your album covers.
 - **Time:** eras, the rise and fall of your top artists, Explore, on this day, listening clocks and summer vs winter (plus Christmas creep).
 - **Habits:** your longest session and daily streak, who picks the music (you or the algorithm) and your device history.
 - **Life:** life stages, your own chapters, birthday songs and the first song of every year.
@@ -59,6 +59,7 @@ Any static file server works, for example `python -m http.server`.
 | `src/genres.js` | Genre definitions and the artist-to-genre dictionary |
 | `src/store.js` | Compact in-memory copy of every stream, so a year range or hidden artist re-aggregates without re-reading the zip |
 | `src/habits.js` | Sessions, streaks, New Year's songs, who picks the music, devices, comebacks, seasons and Christmas |
+| `src/shelf.js` | The record shelf: albums where you love most of the songs (not one hit), ranked for buying, plus the ones better streamed |
 | `src/playlist.js` | Spotify links for any list of songs, and the top songs of any slice of years, months, genre or name |
 | `src/covers.js` | Album covers for your top albums via Spotify's oEmbed endpoint, also while the zip is still loading |
 | `src/locale.js` | Guesses the visitor's country from browser settings and shows Spotify's own data-box labels in its language(s) |
@@ -93,6 +94,10 @@ Spotify's export contains no genre data, so genres come from a hand-curated dict
 ### Song vibes
 
 Spotify's export has no audio analysis, and its audio-features API is closed to new apps, so vibes come from how you actually listen instead: songs you mostly play at night, songs that keep coming back across many years, songs you looped all day, one-year phases and songs you keep skipping. The energy mix (heavy, upbeat, calm and so on) comes from each artist's genre. Nothing is sent to any outside service.
+
+### The record shelf
+
+An album makes the shelf when at least five of its songs have 10+ plays each and no single song makes up half its plays, so albums you only know for one hit stay off. Deluxe, remastered and other editions count as the same record. Albums are ranked by how many songs you love and how long you've played them, and skipping pulls an album down. Albums you skip 40% of the time or more go under "Better streamed". Each album has a Discogs search link. It's a plain link, so nothing is sent unless you click it.
 
 ### The archetype
 

@@ -361,6 +361,17 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .thumb { width: 40px; height: 40px; flex: none; border-radius: 3px; object-fit: cover; background: var(--stage); display: block; }
 .thumb.big { width: 128px; height: 128px; border-radius: 6px; margin-bottom: 6px; }
 
+/* Record shelf: album cards with a full-width cover when covers are on. */
+.shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.shelf.compact { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.shelf li { background: var(--stage); border-radius: 4px; padding: 12px; display: grid; gap: 3px; align-content: start; min-width: 0; }
+.shelf .thumb { width: 100%; height: auto; aspect-ratio: 1; border-radius: 3px; margin-bottom: 6px; }
+.shelf b { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.shelf span { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.shelf small { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+.shelf a { margin-top: 6px; font: 500 .72rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--sunset); text-decoration: none; justify-self: start; }
+.shelf a:hover, .shelf a:focus-visible { text-decoration: underline; }
+
 /* Copy as playlist */
 .copy-pl { justify-self: start; align-self: start; font: 500 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--sunset); background: none; border: 1px solid currentColor; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
 .copy-pl:hover { background: color-mix(in srgb, var(--sunset) 15%, transparent); }

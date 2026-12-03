@@ -1,8 +1,8 @@
 // Unzips and analyzes the export off the main thread, so the page stays responsive on large histories.
 // After the first pass it keeps a compact copy of every stream, so a new year range only re-aggregates.
-importScripts(...["analyze.js", "store.js", "habits.js", "unzip.js", "covers.js"].map(f => f + self.location.search));
+importScripts(...["analyze.js", "store.js", "habits.js", "shelf.js", "unzip.js", "covers.js"].map(f => f + self.location.search));
 
-const { analyze, store: storeApi, habits: habitsApi, unzip, covers } = self.SpotifyPersona;
+const { analyze, store: storeApi, habits: habitsApi, shelf: shelfApi, unzip, covers } = self.SpotifyPersona;
 const JSZIP = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 const TIMELINE_BUFFERS = ["trackArtist", "trackAlbum", "albumArtist", "slot", "track", "streams", "plays", "ms"];
 const PEEK_ALBUMS = 24;
@@ -12,10 +12,12 @@ let store = null;
 function aggregate(range) {
   const aggregator = analyze.createAggregator();
   const habits = habitsApi.createHabitsBuilder();
-  store.each(range, r => { aggregator.addNormalized(r); habits.add(r); });
+  const shelf = shelfApi.createShelfBuilder();
+  store.each(range, r => { aggregator.addNormalized(r); habits.add(r); shelf.add(r); });
   const stats = aggregator.finish();
   if (!stats) throw new Error("No music left in these years. Try a wider range or unhide an artist.");
   stats.habits = habits.finish();
+  stats.shelf = shelf.finish();
   const timeline = aggregator.timeline();
   self.postMessage({ type: "done", stats, timeline, years: store.years(), range }, TIMELINE_BUFFERS.map(k => timeline[k].buffer));
 }
