@@ -1313,6 +1313,76 @@
     return [story, el("div", { class: "w-nav" }, [prev, count, next])];
   }
 
+  // Genres tab state survives re-renders, like the Explore view. The selection is kept as style keys, so it
+  // still holds when close genres are grouped or split again. null means nothing has been picked yet.
+  const genreMixState = { grouped: false, size: SpotifyPersona.genremix.SIZES[0], styles: null };
+
+  function genreMixSection(timeline) {
+    const api = SpotifyPersona.genremix;
+    const state = genreMixState;
+
+    const update = () => {
+      const { cards, coverage } = api.overview(timeline, { grouped: state.grouped });
+      if (state.styles === null && cards.length) state.styles = new Set(cards[0].styles);
+      const isPicked = card => card.styles.some(s => state.styles.has(s));
+      // Grouping a half-picked genre picks all of it, so the playlist always matches the pressed cards.
+      if (state.grouped) for (const card of cards.filter(isPicked)) card.styles.forEach(s => state.styles.add(s));
+      const picked = cards.filter(isPicked);
+
+      $("genreMixNote").textContent = cards.length
+        ? `Pick one or more genres and get a playlist of the songs you play most in them. Spotify's export has no genre data, so this covers the ${pct(coverage)} of your plays by artists in the built-in genre list.`
+        : "None of the artists in these years are in the built-in genre list. Try a wider range of years.";
+      for (const b of $("genreMixGrouping").children) b.setAttribute("aria-pressed", String((b.dataset.grouped === "1") === state.grouped));
+      $("genreMixGrouping").hidden = cards.length === 0;
+      drawCards(cards, isPicked);
+      drawPlaylist(picked);
+    };
+
+    function drawCards(cards, isPicked) {
+      const max = cards.length ? cards[0].plays : 1;
+      // Cards are redrawn on every click, so focus goes back to the one that was clicked.
+      const focused = document.activeElement?.closest("#genreMixCards button")?.dataset.key;
+      fill("genreMixCards", cards.map(card => {
+        const b = el("button", { type: "button", class: "genre-card", "data-key": card.key, "aria-pressed": String(isPicked(card)), style: `--genre:${genreVar(card.genre)}` }, [
+          el("b", { text: card.label }),
+          el("small", { text: card.topArtists.join(", ") }),
+          el("span", { class: "num", text: `${fmt(card.plays)} plays · ${fmt(card.songs)} ${card.songs === 1 ? "song" : "songs"}` }),
+          el("i", { style: `width:${card.plays / max * 100}%` })
+        ]);
+        b.addEventListener("click", () => {
+          const on = isPicked(card);
+          for (const s of card.styles) on ? state.styles.delete(s) : state.styles.add(s);
+          update();
+        });
+        return b;
+      }));
+      if (focused) $("genreMixCards").querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
+    }
+
+    function drawPlaylist(picked) {
+      const songs = api.songsFor(timeline, picked, state.size);
+      const name = api.nameFor(picked);
+      $("genreListTitle").textContent = name || "Pick a genre";
+      for (const b of $("genreListSizes").children) b.setAttribute("aria-pressed", String(Number(b.dataset.size) === state.size));
+      $("genreListNote").textContent = songs.length === 0 ? "Tap a genre above to fill the playlist."
+        : songs.length < state.size ? `You have only played ${songs.length} ${songs.length === 1 ? "song" : "songs"} here, so that is all of them. Pick more genres to fill it up.`
+        : `Your ${songs.length} most played songs, by streams of 30 seconds or more.`;
+      fill("genreListCopy", songs.length ? [copyButton(() => songs, `Copy ${songs.length} as playlist`, `${name}, top ${songs.length}`)] : []);
+      fill("genreList", songs.map(t => el("li", {}, [
+        el("div", { class: "song" }, withThumb(t, [el("b", { text: t.track }), el("span", { text: t.artist })])),
+        el("span", { class: "plays num", text: `${fmt(t.plays)} ${t.plays === 1 ? "play" : "plays"}` })
+      ])));
+    }
+
+    for (const b of $("genreMixGrouping").children) b.onclick = () => { state.grouped = b.dataset.grouped === "1"; update(); };
+    fill("genreListSizes", api.SIZES.map(size => {
+      const b = el("button", { type: "button", "data-size": String(size), text: `${size} songs` });
+      b.addEventListener("click", () => { state.size = size; update(); });
+      return b;
+    }));
+    update();
+  }
+
   function wrappedTop(w) {
     for (const old of document.querySelectorAll("#wrappedTopSection > .copy-pl, #wrappedTopSection > .pl-actions")) old.remove();
     $("wrappedTopSection").hidden = !w;
@@ -1372,6 +1442,7 @@
     wrappedSection(timeline);
     lineup(stats, timeline);
     genres(persona);
+    genreMixSection(timeline);
     setlist(stats, persona);
     // The app updates profile.shelfMarks in place, so the shelf redraws from the same object after a click.
     shelfSection(stats.shelf, profile.shelfMarks);

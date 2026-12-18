@@ -9,7 +9,7 @@
   const api = factory(deps);
   if (isNode) module.exports = api;
   else root.SpotifyPersona.playlist = api;
-})(typeof self !== "undefined" ? self : this, function ({ analyze: { calendarOf }, genres: { genreOf } }) {
+})(typeof self !== "undefined" ? self : this, function ({ analyze: { calendarOf }, genres: { genreOf, styleOf } }) {
   const DEFAULT_SIZE = 50;
   const keyOf = (track, artist) => `${track}\u0000${artist}`;
 
@@ -109,12 +109,16 @@
 
   /**
    * The most played songs in a slice of the history, as { track, artist, plays }.
-   * Every filter is optional: years [from, to], months (1-12), a genre key, or a pattern the song name must match.
+   * Every filter is optional: years [from, to], months (1-12), a genre key,
+   * a list of style keys, or a pattern the song name must match.
    */
-  function topSongs(timeline, { years = null, months = null, genre = null, match = null } = {}, size = DEFAULT_SIZE) {
+  function topSongs(timeline, { years = null, months = null, genre = null, styles = null, match = null } = {}, size = DEFAULT_SIZE) {
     const calendar = calendarOf(timeline);
     const monthSet = months ? new Set(months) : null;
-    const artistOk = genre ? timeline.artistNames.map(name => genreOf(name) === genre) : null;
+    const styleSet = styles ? new Set(styles) : null;
+    const artistOk = genre || styleSet
+      ? timeline.artistNames.map(name => (!genre || genreOf(name) === genre) && (!styleSet || styleSet.has(styleOf(name))))
+      : null;
     const nameOk = match ? timeline.trackNames.map(name => match.test(name)) : null;
     const plays = new Map();
     for (let i = 0; i < timeline.slot.length; i++) {

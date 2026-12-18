@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Archivo:wght@400;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Color+Emoji&display=swap">
   <!-- Bump ?v= on every release so browsers never mix a new page with cached old scripts. -->
-  <link rel="stylesheet" href="css/style.css?v=20261203g">
+  <link rel="stylesheet" href="css/style.css?v=20261218a">
 </head>
 <body>
 <main class="wrap" id="upload">
@@ -68,6 +68,7 @@
       <button type="button" role="tab" data-tab="you">You</button>
       <button type="button" role="tab" data-tab="wrapped">Wrapped</button>
       <button type="button" role="tab" data-tab="music">Music</button>
+      <button type="button" role="tab" data-tab="genres">Genres</button>
       <button type="button" role="tab" data-tab="time">Time</button>
       <button type="button" role="tab" data-tab="habits">Habits</button>
       <button type="button" role="tab" data-tab="life">Life</button>
@@ -191,6 +192,28 @@
         <ol class="skiplist" id="skipArtists"></ol>
       </div>
     </div>
+  </section>
+
+  <section data-tab="genres" id="genreMixSection" class="wide">
+    <div class="eyebrow">Pick your genres</div>
+    <h2>Your genres</h2>
+    <p class="lede" id="genreMixNote"></p>
+    <div class="seg" id="genreMixGrouping" role="group" aria-label="Genre detail">
+      <button type="button" data-grouped="0">Every genre</button>
+      <button type="button" data-grouped="1">Group close ones</button>
+    </div>
+    <div class="genre-cards" id="genreMixCards" role="group" aria-label="Genres"></div>
+  </section>
+
+  <section data-tab="genres" id="genreListSection" class="wide">
+    <div class="eyebrow">Genre playlist</div>
+    <h2 id="genreListTitle"></h2>
+    <p class="lede" id="genreListNote" role="status"></p>
+    <div class="genre-list-actions">
+      <div class="seg" id="genreListSizes" role="group" aria-label="Playlist length"></div>
+      <div class="pl-slot" id="genreListCopy"></div>
+    </div>
+    <ol class="setlist columns" id="genreList"></ol>
   </section>
 
   <section data-tab="time">
@@ -405,25 +428,26 @@
   <button type="button" class="again" id="copyFallbackClose">Close</button>
 </div>
 
-<script src="src/config.js?v=20261203g"></script>
-<script src="src/locale.js?v=20261203g"></script>
-<script src="src/genres.js?v=20261203g"></script>
-<script src="src/analyze.js?v=20261203g"></script>
-<script src="src/explore.js?v=20261203g"></script>
-<script src="src/wrapped.js?v=20261203g"></script>
-<script src="src/moments.js?v=20261203g"></script>
-<script src="src/search.js?v=20261203g"></script>
-<script src="src/covers.js?v=20261203g"></script>
-<script src="src/playlist.js?v=20261203g"></script>
-<script src="src/spotify.js?v=20261203g"></script>
-<script src="src/login.js?v=20261203g"></script>
-<script src="src/habits.js?v=20261203g"></script>
-<script src="src/shelf.js?v=20261203g"></script>
-<script src="src/vibes.js?v=20261203g"></script>
-<script src="src/persona.js?v=20261203g"></script>
-<script src="src/tattoos.js?v=20261203g"></script>
-<script src="src/render.js?v=20261203g"></script>
-<script src="src/masonry.js?v=20261203g"></script>
-<script src="src/app.js?v=20261203g"></script>
+<script src="src/config.js?v=20261218a"></script>
+<script src="src/locale.js?v=20261218a"></script>
+<script src="src/genres.js?v=20261218a"></script>
+<script src="src/analyze.js?v=20261218a"></script>
+<script src="src/explore.js?v=20261218a"></script>
+<script src="src/wrapped.js?v=20261218a"></script>
+<script src="src/moments.js?v=20261218a"></script>
+<script src="src/search.js?v=20261218a"></script>
+<script src="src/covers.js?v=20261218a"></script>
+<script src="src/playlist.js?v=20261218a"></script>
+<script src="src/genremix.js?v=20261218a"></script>
+<script src="src/spotify.js?v=20261218a"></script>
+<script src="src/login.js?v=20261218a"></script>
+<script src="src/habits.js?v=20261218a"></script>
+<script src="src/shelf.js?v=20261218a"></script>
+<script src="src/vibes.js?v=20261218a"></script>
+<script src="src/persona.js?v=20261218a"></script>
+<script src="src/tattoos.js?v=20261218a"></script>
+<script src="src/render.js?v=20261218a"></script>
+<script src="src/masonry.js?v=20261218a"></script>
+<script src="src/app.js?v=20261218a"></script>
 </body>
 </html>

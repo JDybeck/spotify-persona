@@ -1,10 +1,11 @@
 # Spotify Persona
 
-Drop in your Spotify data export and get a gig-poster breakdown of what your listening history says about you, in seven tabs:
+Drop in your Spotify data export and get a gig-poster breakdown of what your listening history says about you, in eight tabs:
 
 - **You:** your archetype, character stats, song vibes and a few embarrassing receipts.
 - **Wrapped:** a Spotify Wrapped style reveal for any year, one story slide at a time: total minutes, top genres, a card for your top artist (first play, songs played, days you listened, top song), top artists, top song, top songs, top albums and a summary card, plus your top 20 songs. Like Spotify it ranks by plays (streams of 30 seconds or more) from 1 January to 15 November, and you can switch to ranking by minutes or counting the whole year.
 - **Music:** your festival lineup, genre mix, setlist, a record shelf of albums worth buying on vinyl or CD, skips, search, comebacks and the colors of your album covers.
+- **Genres:** every genre you play, from metalcore to lofi. Pick one or more and get a playlist of your 50, 75 or 100 most played songs in them. **Group close ones** merges related genres (metalcore with post-hardcore, trance with house) into one. Link straight to it with `#genres`.
 - **Time:** eras, the rise and fall of your top artists, Explore, on this day, listening clocks and summer vs winter (plus Christmas creep).
 - **Habits:** your longest session and daily streak, who picks the music (you or the algorithm) and your device history.
 - **Life:** life stages, your own chapters, birthday songs and the first song of every year.
@@ -76,11 +77,12 @@ Any static file server works, for example `python -m http.server`.
 | File | Job |
 | --- | --- |
 | `src/analyze.js` | Normalizes both export formats and aggregates stats in one pass, file by file |
-| `src/genres.js` | Genre definitions and the artist-to-genre dictionary |
+| `src/genres.js` | Genre definitions, the finer styles inside each one, and the artist-to-style dictionary |
+| `src/genremix.js` | The Genres tab: plays per style or grouped genre, and the top songs of any selection |
 | `src/store.js` | Compact in-memory copy of every stream, so a year range or hidden artist re-aggregates without re-reading the zip |
 | `src/habits.js` | Sessions, streaks, New Year's songs, who picks the music, devices, comebacks, seasons and Christmas |
 | `src/shelf.js` | The record shelf: albums where you love most of the songs (not one hit), ranked for buying |
-| `src/playlist.js` | Spotify links (and track URIs for saving) for any list of songs, and the top songs of any slice of years, months, genre or name |
+| `src/playlist.js` | Spotify links (and track URIs for saving) for any list of songs, and the top songs of any slice of years, months, genre, style or name |
 | `src/spotify.js` | The optional Spotify login (PKCE) and the Web API calls it makes: artist photos from track IDs and saving private playlists |
 | `src/login.js` | The login buttons, the login popup and the token for this tab |
 | `src/config.js` | The Spotify client ID, filled in by the site owner (empty hides login) |
@@ -112,7 +114,7 @@ npm test
 
 ### Genres
 
-Spotify's export contains no genre data, so genres come from a hand-curated dictionary in `src/genres.js`. The page shows how much of your listening it could tag, and artists outside the dictionary are left out of the genre mix. Adding artists there is the easiest way to contribute.
+Spotify's export contains no genre data, so genres come from a hand-curated dictionary in `src/genres.js`. The page shows how much of your listening it could tag, and artists outside the dictionary are left out of the genre mix and the Genres tab. Each artist has one style (like Emo), and each style belongs to one broad genre (like Pop punk & emo), which is what the rest of the page uses. Adding artists there is the easiest way to contribute.
 
 ### Song vibes
 

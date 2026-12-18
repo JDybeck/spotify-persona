@@ -70,6 +70,8 @@ test("topSongs filters by years, months, genre and name", () => {
   assert.deepEqual(topSongs(t, { years: [2021, 2021] }).map(s => s.track), ["Doomsday", "No Link"]);
   assert.deepEqual(topSongs(t, { months: [12] }).map(s => s.track), ["Last Christmas"]);
   assert.deepEqual(topSongs(t, { genre: "core" }).map(s => s.track), ["Doomsday"]);
+  assert.deepEqual(topSongs(t, { styles: ["metalcore", "festival"] }).map(s => s.track), ["Levels", "Doomsday"]);
+  assert.deepEqual(topSongs(t, { styles: [] }), []);
   assert.deepEqual(topSongs(t, { match: /christmas/i }).map(s => [s.track, s.plays]), [["Last Christmas", 2]]);
   assert.equal(topSongs(t, {}, 1).length, 1);
 });
